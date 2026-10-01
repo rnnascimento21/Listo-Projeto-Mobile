@@ -37,6 +37,7 @@ type ListasProps = {
   itens: Item[];
   setListas: React.Dispatch<React.SetStateAction<Lista[]>>;
   onAbrirLista: (listaId: string) => void;
+  onCompartilhar: (listaId: string) => void;
   onExcluirLista: (listaId: string) => void;
   onAbrirPerfil: () => void;
   onAbrirConfiguracoes: () => void;
@@ -93,6 +94,7 @@ function CardPasta({
   index,
   colors,
   onAbrir,
+  onCompartilhar,
   onExcluir,
 }: {
   lista: Lista;
@@ -100,6 +102,7 @@ function CardPasta({
   index: number;
   colors: ThemeColors;
   onAbrir: () => void;
+  onCompartilhar: () => void;
   onExcluir: () => void;
 }) {
   const escala = useSharedValue(1);
@@ -143,6 +146,11 @@ function CardPasta({
             </Text>
           </View>
 
+          <TouchableOpacity
+  style={styles(colors).cardCompartilhar} onPress={onCompartilhar}>
+  <Text style={styles(colors).cardCompartilharTexto}>👥</Text>
+</TouchableOpacity>
+
           <TouchableOpacity style={styles(colors).cardExcluir} onPress={onExcluir}>
             <Text style={styles(colors).cardExcluirTexto}>🗑️</Text>
           </TouchableOpacity>
@@ -158,6 +166,7 @@ export default function Listas({
   itens,
   setListas,
   onAbrirLista,
+  onCompartilhar,
   onExcluirLista,
   onAbrirPerfil,
   onAbrirConfiguracoes,
@@ -328,6 +337,7 @@ export default function Listas({
                   index={index}
                   colors={colors}
                   onAbrir={() => onAbrirLista(lista.id)}
+                  onCompartilhar={() => onCompartilhar(lista.id)}
                   onExcluir={() => confirmarExclusao(lista)}
                 />
               );
@@ -381,7 +391,12 @@ function styles(colors: ThemeColors) {
     menuIcone: { fontSize: 17, color: colors.text },
     ola: { fontSize: 14, color: colors.textSecondary },
     titulo: { marginTop: 3, fontSize: 28, fontWeight: "800", color: colors.text, letterSpacing: -0.5 },
-
+    cardCompartilhar: {
+       padding: 8,
+},
+cardCompartilharTexto: {
+   fontSize: 17,
+},
     form: { marginBottom: 22 },
     campoLabel: {
       fontSize: 11.5,
