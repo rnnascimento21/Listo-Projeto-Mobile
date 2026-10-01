@@ -169,6 +169,11 @@ export default function Listas({
   const [menuAberto, setMenuAberto] = useState(false);
   const [nomeNovaLista, setNomeNovaLista] = useState("");
   const [emojiSelecionado, setEmojiSelecionado] = useState(EMOJIS_DISPONIVEIS[0]);
+  const [categoriaSelecionada, setCategoriaSelecionada] = useState<string | null>(null);
+  const categoriasDisponiveis = Array.from(new Set(listas.map((lista) => lista.emoji)));
+  const listasFiltradas = categoriaSelecionada
+    ? listas.filter((lista) => lista.emoji === categoriaSelecionada)
+    : listas;
 
   const primeiroNome = usuario.nome.split(" ")[0];
 
@@ -281,9 +286,36 @@ export default function Listas({
               </LinearGradient>
             </TouchableOpacity>
           </Animated.View>
-
+      {categoriasDisponiveis.length > 0 && (
+  <View style={s.secaoCategorias}>
+    <Text style={s.campoLabel}>Categorias</Text>
+    <FlatList
+      data={["Todas", ...categoriasDisponiveis]}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyExtractor={(item) => item}
+      contentContainerStyle={{ gap: 8 }}
+      renderItem={({ item }) => {
+        const ativo =
+          item === "Todas"
+            ? categoriaSelecionada === null
+            : categoriaSelecionada === item;
+        return (
+          <TouchableOpacity
+            onPress={() =>
+              setCategoriaSelecionada(item === "Todas" ? null : item)
+            }
+            style={[s.chip, ativo && s.chipAtivo]}
+          >
+            <Text style={s.chipTexto}>{item}</Text>
+          </TouchableOpacity>
+        );
+      }}
+    />
+  </View>
+)}
           <FlatList
-            data={listas}
+            data={listasFiltradas}
             keyExtractor={(lista) => lista.id}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={s.lista}
@@ -426,6 +458,20 @@ function styles(colors: ThemeColors) {
     cardSubtexto: { fontSize: 12.5, color: colors.textSecondary, marginTop: 2 },
     cardExcluir: { padding: 8 },
     cardExcluirTexto: { fontSize: 17 },
+    secaoCategorias: { marginBottom: 22 },
+chip: {
+  paddingHorizontal: 14,
+  paddingVertical: 8,
+  borderRadius: 20,
+  backgroundColor: colors.surface,
+  borderWidth: 1,
+  borderColor: colors.border,
+},
+chipAtivo: {
+  backgroundColor: colors.primary + "22",
+  borderColor: colors.primary,
+},
+chipTexto: { fontSize: 13, fontWeight: "600", color: colors.text },
 
     vazio: { alignItems: "center", paddingTop: 50 },
     vazioIcone: { fontSize: 45 },
