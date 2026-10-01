@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import CompartilharLista from "./src/screens/CompartilharLista";
-import Participantes from "./src/screens/participantes";
+import Participantes from "./src/screens/Participantes";
 
 import Login from "./src/screens/Login";
 import Cadastro from "./src/screens/Cadastro";

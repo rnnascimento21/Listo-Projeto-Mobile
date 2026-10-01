@@ -113,9 +113,11 @@ function CardPasta({
   return (
     <Animated.View
       entering={FadeInDown.delay(index * 80).springify().damping(14)}
-      layout={Layout.springify()}
+        layout={Layout.springify()}
       style={estiloAnimado}
+
     >
+
       <TouchableOpacity
         activeOpacity={0.9}
         onPressIn={() => (escala.value = withSpring(0.97))}
@@ -148,7 +150,7 @@ function CardPasta({
 
           <TouchableOpacity
   style={styles(colors).cardCompartilhar} onPress={onCompartilhar}>
-  <Text style={styles(colors).cardCompartilharTexto}>👥</Text>
+  <Text style={styles(colors).cardCompartilharTexto}>🔗</Text>
 </TouchableOpacity>
 
           <TouchableOpacity style={styles(colors).cardExcluir} onPress={onExcluir}>
