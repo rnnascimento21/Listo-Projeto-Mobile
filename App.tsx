@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import CompartilharLista from "./src/screens/CompartilharLista";
+import Participantes from "./src/screens/participantes";
 
 import Login from "./src/screens/Login";
 import Cadastro from "./src/screens/Cadastro";
@@ -26,7 +28,10 @@ type Tela =
   | "listas"
   | "itensDaLista"
   | "perfil"
-  | "configuracoes";
+  | "configuracoes"
+  | "compartilharLista"
+  | "participantes";
+
 
 function ConteudoDoApp() {
   const { tema } = useTheme();
@@ -84,6 +89,15 @@ function ConteudoDoApp() {
   function abrirLista(listaId: string) {
     setListaAtivaId(listaId);
     setTela("itensDaLista");
+  }
+
+  function abrirCompartilhamento(listald: string){
+    setListaAtivaId(listald);
+    setTela("compartilharLista");
+  }
+
+  function abrirParticipantes(){
+    setTela("participantes");
   }
 
   function excluirLista(listaId: string) {
@@ -184,11 +198,53 @@ function ConteudoDoApp() {
           onAbrirConfiguracoes={() =>
             setTela("configuracoes")
           }
+          onCompartilhar={abrirCompartilhamento}
           onSair={sair}
         />
       </>
     );
   }
+
+  //compartilharListas
+  if (tela === "compartilharLista" && usuarioLogado) {
+  const listaAtiva = listas.find(
+    (lista) => lista.id === listaAtivaId
+  );
+
+  if (!listaAtiva) {
+    setTela("listas");
+    return null;
+  }
+
+  return (
+    <CompartilharLista
+      lista={listaAtiva}
+      onVoltar={() => setTela("listas")}
+      onGerenciarParticipantes={() =>
+        setTela("participantes")
+      }
+    />
+  );
+}
+
+   //participantes
+   if (tela === "participantes" && usuarioLogado) {
+  const listaAtiva = listas.find(
+    (lista) => lista.id === listaAtivaId
+  );
+
+  if (!listaAtiva) {
+    setTela("listas");
+    return null;
+  }
+
+  return (
+    <Participantes
+      lista={listaAtiva}
+      onVoltar={() => setTela("compartilharLista")}
+    />
+  );
+}
 
   // LOGIN
   return (
