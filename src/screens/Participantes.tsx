@@ -9,8 +9,11 @@ import {
   View,
 } from "react-native";
 
+import { Ionicons } from "@expo/vector-icons";
+
 import { Lista } from "../types";
 import { useTheme } from "../theme/ThemeContext";
+import { BotaoVoltar } from "../components/BotaoVoltar";
 
 type Participante = {
   id: string;
@@ -109,11 +112,7 @@ export default function Participantes({
       ]}
     >
       <View style={styles.header}>
-        <TouchableOpacity onPress={onVoltar}>
-          <Text style={[styles.voltar, { color: colors.primary }]}>
-            ← Voltar
-          </Text>
-        </TouchableOpacity>
+        <BotaoVoltar onPress={onVoltar} />
 
         <Text style={[styles.titulo, { color: colors.text }]}>
           Participantes
@@ -124,7 +123,8 @@ export default function Participantes({
 
       <View style={styles.info}>
         <Text style={[styles.nomeLista, { color: colors.text }]}>
-          {lista.emoji} {lista.nome}
+          <Ionicons name={lista.icone} size={20} color={colors.primary} />{" "}
+          {lista.nome}
         </Text>
 
         <Text
@@ -183,15 +183,22 @@ export default function Participantes({
                     { color: colors.primary },
                   ]}
                 >
-                  {item.permissao} ↻
+                  {item.permissao}{" "}
+                  <Ionicons name="sync-outline" size={13} color={colors.primary} />
                 </Text>
               </TouchableOpacity>
             </View>
 
             <TouchableOpacity
+              style={styles.remover}
               onPress={() => removerParticipante(item.id)}
+              accessibilityLabel="Remover participante"
             >
-              <Text style={styles.remover}>🗑️</Text>
+              <Ionicons
+                name="trash-outline"
+                size={20}
+                color={colors.textSecondary}
+              />
             </TouchableOpacity>
           </View>
         )}
@@ -211,11 +218,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-  },
-
-  voltar: {
-    fontSize: 16,
-    fontWeight: "600",
   },
 
   titulo: {
@@ -283,7 +285,6 @@ const styles = StyleSheet.create({
   },
 
   remover: {
-    fontSize: 20,
     padding: 8,
   },
 

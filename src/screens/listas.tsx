@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
+import { Ionicons } from "@expo/vector-icons";
 import Animated, {
   FadeInDown,
   FadeInUp,
@@ -29,10 +30,14 @@ import { Item, Lista, Usuario } from "../types";
 import { SideMenu } from "../components/SideMenu";
 import { useFiltroCategoria } from "../hooks/useFiltroCategoria";
 import { usePopAoSelecionar } from "../hooks/usePopAoSelecionar";
+import {
+  CATEGORIAS,
+  ICONE_PADRAO,
+  nomeDaCategoria,
+  type IconeCategoria,
+} from "../utils/categorias";
 import { useTheme } from "../theme/ThemeContext";
 import type { ThemeColors } from "../theme/colors";
-
-const EMOJIS_DISPONIVEIS = ["📁", "✈️", "🛒", "🏠", "💼", "🎉", "📚", "🍔", "🎁", "💊"];
 
 type ListasProps = {
   usuario: Usuario;
@@ -47,21 +52,23 @@ type ListasProps = {
   onSair: () => void;
 };
 
-// Grade de emojis: 5 por linha, com tamanho calculado pela largura da tela
-const EMOJIS_POR_LINHA = 5;
-const ESPACO_ENTRE_EMOJIS = 8;
+// Grade de ícones de categoria: 5 por linha, com tamanho calculado pela largura da tela
+const ICONES_POR_LINHA = 5;
+const ESPACO_ENTRE_ICONES = 8;
 const PADDING_TELA = 20;
-const TAMANHO_MAXIMO_EMOJI = 56;
+const TAMANHO_MAXIMO_ICONE = 56;
 
-// Botão de emoji com efeito de mola ao ser selecionado
-function EmojiBotao({
-  emoji,
+// Botão de categoria (ícone) com efeito de mola ao ser selecionado
+function IconeBotao({
+  icone,
+  nome,
   ativo,
   tamanho,
   onPress,
   colors,
 }: {
-  emoji: string;
+  icone: IconeCategoria;
+  nome: string;
   ativo: boolean;
   tamanho: number;
   onPress: () => void;
@@ -79,27 +86,34 @@ function EmojiBotao({
     <Animated.View style={estiloAnimado}>
       <TouchableOpacity
         style={[
-          s.emojiBotao,
+          s.iconeBotao,
           { width: tamanho, height: tamanho, borderRadius: tamanho * 0.3 },
-          ativo && s.emojiBotaoAtivo,
+          ativo && s.iconeBotaoAtivo,
         ]}
         onPress={aoTocar}
         activeOpacity={0.8}
+        accessibilityLabel={`Categoria ${nome}`}
       >
-        <Text style={[s.emojiTexto, { fontSize: tamanho * 0.45 }]}>{emoji}</Text>
+        <Ionicons
+          name={icone}
+          size={tamanho * 0.45}
+          color={ativo ? colors.primary : colors.textSecondary}
+        />
       </TouchableOpacity>
     </Animated.View>
   );
 }
 
-// Botão de categoria com o mesmo efeito de mola dos emojis
+// Botão do filtro de categorias (ícone + nome), com o mesmo efeito de mola
 function CategoriaChip({
   rotulo,
+  icone,
   ativo,
   onPress,
   colors,
 }: {
   rotulo: string;
+  icone: keyof typeof Ionicons.glyphMap;
   ativo: boolean;
   onPress: () => void;
   colors: ThemeColors;
@@ -119,6 +133,11 @@ function CategoriaChip({
         onPress={aoTocar}
         activeOpacity={0.8}
       >
+        <Ionicons
+          name={icone}
+          size={14}
+          color={ativo ? colors.primary : colors.textSecondary}
+        />
         <Text style={s.chipTexto}>{rotulo}</Text>
       </TouchableOpacity>
     </Animated.View>
@@ -179,7 +198,7 @@ function CardPasta({
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
           >
-            <Text style={s.cardEmoji}>{lista.emoji}</Text>
+            <Ionicons name={lista.icone} size={22} color={colors.onPrimary} />
           </LinearGradient>
 
           <View style={s.cardTextos}>
@@ -189,12 +208,20 @@ function CardPasta({
             </Text>
           </View>
 
-          <TouchableOpacity style={s.cardCompartilhar} onPress={onCompartilhar}>
-            <Text style={s.cardCompartilharTexto}>🔗</Text>
+          <TouchableOpacity
+            style={s.cardCompartilhar}
+            onPress={onCompartilhar}
+            accessibilityLabel="Compartilhar pasta"
+          >
+            <Ionicons name="share-social-outline" size={19} color={colors.primary} />
           </TouchableOpacity>
 
-          <TouchableOpacity style={s.cardExcluir} onPress={onExcluir}>
-            <Text style={s.cardExcluirTexto}>🗑️</Text>
+          <TouchableOpacity
+            style={s.cardExcluir}
+            onPress={onExcluir}
+            accessibilityLabel="Excluir pasta"
+          >
+            <Ionicons name="trash-outline" size={19} color={colors.textSecondary} />
           </TouchableOpacity>
         </LinearGradient>
       </TouchableOpacity>
@@ -218,18 +245,19 @@ export default function Listas({
   const s = styles(colors);
   const { width: larguraTela } = useWindowDimensions();
 
-  // Tamanho de cada emoji para caberem 5 por linha em qualquer tela
-  const tamanhoEmoji = Math.min(
-    TAMANHO_MAXIMO_EMOJI,
+  // Tamanho de cada ícone para caberem 5 por linha em qualquer tela
+  const tamanhoIcone = Math.min(
+    TAMANHO_MAXIMO_ICONE,
     Math.floor(
-      (larguraTela - PADDING_TELA * 2 - ESPACO_ENTRE_EMOJIS * (EMOJIS_POR_LINHA - 1)) /
-        EMOJIS_POR_LINHA
+      (larguraTela - PADDING_TELA * 2 - ESPACO_ENTRE_ICONES * (ICONES_POR_LINHA - 1)) /
+        ICONES_POR_LINHA
     )
   );
 
   const [menuAberto, setMenuAberto] = useState(false);
   const [nomeNovaLista, setNomeNovaLista] = useState("");
-  const [emojiSelecionado, setEmojiSelecionado] = useState(EMOJIS_DISPONIVEIS[0]);
+  const [iconeSelecionado, setIconeSelecionado] =
+    useState<IconeCategoria>(ICONE_PADRAO);
   const {
     categoriasDisponiveis,
     categoriaSelecionada,
@@ -249,13 +277,13 @@ export default function Listas({
     const novaLista: Lista = {
       id: Date.now().toString(),
       nome: nomeComMaiuscula,
-      emoji: emojiSelecionado,
+      icone: iconeSelecionado,
     };
 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setListas((atual) => [...atual, novaLista]);
     setNomeNovaLista("");
-    setEmojiSelecionado(EMOJIS_DISPONIVEIS[0]);
+    setIconeSelecionado(ICONE_PADRAO);
     Keyboard.dismiss();
   };
 
@@ -296,7 +324,7 @@ export default function Listas({
                 onPress={() => setMenuAberto(true)}
                 accessibilityLabel="Abrir menu"
               >
-                <Text style={s.menuIcone}>☰</Text>
+                <Ionicons name="menu" size={20} color={colors.text} />
               </TouchableOpacity>
 
               <View>
@@ -321,14 +349,15 @@ export default function Listas({
               />
             </View>
 
-            <View style={s.emojiGrade}>
-              {EMOJIS_DISPONIVEIS.map((emoji) => (
-                <EmojiBotao
-                  key={emoji}
-                  emoji={emoji}
-                  ativo={emojiSelecionado === emoji}
-                  tamanho={tamanhoEmoji}
-                  onPress={() => setEmojiSelecionado(emoji)}
+            <View style={s.iconeGrade}>
+              {CATEGORIAS.map((categoria) => (
+                <IconeBotao
+                  key={categoria.icone}
+                  icone={categoria.icone}
+                  nome={categoria.nome}
+                  ativo={iconeSelecionado === categoria.icone}
+                  tamanho={tamanhoIcone}
+                  onPress={() => setIconeSelecionado(categoria.icone)}
                   colors={colors}
                 />
               ))}
@@ -345,7 +374,8 @@ export default function Listas({
                 end={{ x: 1, y: 0 }}
                 style={s.botao}
               >
-                <Text style={s.botaoTexto}>+ Criar pasta</Text>
+                <Ionicons name="add" size={20} color={colors.onPrimary} />
+                <Text style={s.botaoTexto}>Criar pasta</Text>
               </LinearGradient>
             </TouchableOpacity>
           </Animated.View>
@@ -353,22 +383,18 @@ export default function Listas({
   <View style={s.secaoCategorias}>
     <Text style={s.campoLabel}>Categorias</Text>
     <FlatList
-      data={["Todas", ...categoriasDisponiveis]}
+      // null = "Todas"; os demais são os ícones das categorias em uso
+      data={[null, ...categoriasDisponiveis]}
       horizontal
       showsHorizontalScrollIndicator={false}
-      keyExtractor={(item) => item}
+      keyExtractor={(item) => item ?? "todas"}
       contentContainerStyle={s.chipLista}
       renderItem={({ item }) => (
         <CategoriaChip
-          rotulo={item}
-          ativo={
-            item === "Todas"
-              ? categoriaSelecionada === null
-              : categoriaSelecionada === item
-          }
-          onPress={() =>
-            setCategoriaSelecionada(item === "Todas" ? null : item)
-          }
+          rotulo={item ? nomeDaCategoria(item) : "Todas"}
+          icone={item ?? "apps-outline"}
+          ativo={categoriaSelecionada === item}
+          onPress={() => setCategoriaSelecionada(item)}
           colors={colors}
         />
       )}
@@ -401,7 +427,7 @@ export default function Listas({
             }}
             ListEmptyComponent={
               <Animated.View entering={FadeIn.delay(300)} style={s.vazio}>
-                <Text style={s.vazioIcone}>🗂️</Text>
+                <Ionicons name="folder-open-outline" size={48} color={colors.primary} />
                 <Text style={s.vazioTitulo}>Nenhuma pasta ainda</Text>
                 <Text style={s.vazioTexto}>
                   Crie sua primeira pasta acima, ex: "Viagem" ou "Mercado".
@@ -445,15 +471,9 @@ function styles(colors: ThemeColors) {
       justifyContent: "center",
       alignItems: "center",
     },
-    menuIcone: { fontSize: 17, color: colors.text },
     ola: { fontSize: 14, color: colors.textSecondary },
     titulo: { marginTop: 3, fontSize: 28, fontWeight: "800", color: colors.text, letterSpacing: -0.5 },
-    cardCompartilhar: {
-       padding: 8,
-},
-cardCompartilharTexto: {
-   fontSize: 17,
-},
+    cardCompartilhar: { padding: 8 },
     form: { marginBottom: 22 },
     campoLabel: {
       fontSize: 11.5,
@@ -477,29 +497,30 @@ cardCompartilharTexto: {
     },
     inputComIcone: { flex: 1, fontSize: 15, color: colors.text, padding: 0 },
 
-    emojiGrade: {
+    iconeGrade: {
       flexDirection: "row",
       flexWrap: "wrap",
       // Distribui os botões de ponta a ponta, sem sobra no lado direito
       justifyContent: "space-between",
-      gap: ESPACO_ENTRE_EMOJIS,
+      gap: ESPACO_ENTRE_ICONES,
       marginBottom: 12,
     },
-    emojiBotao: {
+    iconeBotao: {
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
       justifyContent: "center",
       alignItems: "center",
     },
-    emojiBotaoAtivo: { borderColor: colors.primary, backgroundColor: colors.primary + "22" },
-    emojiTexto: { fontSize: 19 },
+    iconeBotaoAtivo: { borderColor: colors.primary, backgroundColor: colors.primary + "22" },
 
     botao: {
       height: 54,
       borderRadius: 16,
+      flexDirection: "row",
       justifyContent: "center",
       alignItems: "center",
+      gap: 6,
       marginTop: 4,
       shadowColor: colors.primary,
       shadowOffset: { width: 0, height: 6 },
@@ -527,16 +548,17 @@ cardCompartilharTexto: {
       alignItems: "center",
       marginRight: 14,
     },
-    cardEmoji: { fontSize: 22 },
     cardTextos: { flex: 1 },
     cardNome: { fontSize: 16, fontWeight: "700", color: colors.text },
     cardSubtexto: { fontSize: 12.5, color: colors.textSecondary, marginTop: 2 },
     cardExcluir: { padding: 8 },
-    cardExcluirTexto: { fontSize: 17 },
     secaoCategorias: { marginBottom: 22 },
     // Folga em volta dos chips para o "pop" de 10% não ser cortado pela rolagem
     chipLista: { gap: 8, paddingVertical: 4, paddingHorizontal: 4 },
 chip: {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 6,
   paddingHorizontal: 14,
   paddingVertical: 8,
   borderRadius: 20,
@@ -551,7 +573,6 @@ chipAtivo: {
 chipTexto: { fontSize: 13, fontWeight: "600", color: colors.text },
 
     vazio: { alignItems: "center", paddingTop: 50 },
-    vazioIcone: { fontSize: 45 },
     vazioTitulo: { marginTop: 15, fontSize: 18, fontWeight: "700", color: colors.text },
     vazioTexto: { marginTop: 5, color: colors.textSecondary, textAlign: "center", paddingHorizontal: 30 },
   });

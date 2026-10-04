@@ -1,4 +1,5 @@
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { StyleSheet, TextInput, View } from "react-native";
 
 import { useTheme } from "../theme/ThemeContext";
 import type { ThemeColors } from "../theme/colors";
@@ -8,13 +9,21 @@ type SearchBarProps = {
   onChangeTexto: (novoTexto: string) => void;
 };
 
+/**
+ * Barra de busca dos itens de uma lista (Aula 6 - Interação 1).
+ *
+ * É um "componente controlado": não guarda o texto sozinho. Recebe o
+ * valor atual por props (`texto`) e avisa a tela a cada letra digitada
+ * (`onChangeTexto`). Quem guarda o estado da busca é o hook useItens,
+ * usado pela tela ItensDaLista.
+ */
 export function SearchBar({ texto, onChangeTexto }: SearchBarProps) {
   const { colors } = useTheme();
   const styles = criarStyles(colors);
 
   return (
     <View style={styles.container}>
-      <Text style={styles.icone}>🔍</Text>
+      <Ionicons name="search-outline" size={18} color={colors.textSecondary} />
 
       <TextInput
         style={styles.input}
@@ -42,7 +51,6 @@ function criarStyles(colors: ThemeColors) {
       marginBottom: 10,
       gap: 8,
     },
-    icone: { fontSize: 15 },
     input: { flex: 1, fontSize: 15, color: colors.text, padding: 0 },
   });
 }

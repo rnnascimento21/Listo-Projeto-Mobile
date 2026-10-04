@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Item, Lista } from "../types";
+import { iconeDaPastaSalva } from "../utils/categorias";
 
 function chaveListas(usuarioId: number) {
   return `@listo:usuario:${usuarioId}:listas`;
@@ -28,7 +29,15 @@ export async function salvarItens(usuarioId: number, itens: Item[]) {
 export async function carregarListas(usuarioId: number): Promise<Lista[]> {
   try {
     const salvo = await AsyncStorage.getItem(chaveListas(usuarioId));
-    return salvo ? JSON.parse(salvo) : [];
+    if (!salvo) return [];
+
+    // Pastas salvas antes da troca de emojis por ícones têm "emoji" em vez
+    // de "icone"; converte para o formato atual (e o app salva de novo já convertido).
+    const listas: (Lista & { emoji?: string })[] = JSON.parse(salvo);
+    return listas.map(({ emoji, ...lista }) => ({
+      ...lista,
+      icone: iconeDaPastaSalva({ icone: lista.icone, emoji }),
+    }));
   } catch (erro) {
     console.error("Erro ao carregar listas:", erro);
     return [];

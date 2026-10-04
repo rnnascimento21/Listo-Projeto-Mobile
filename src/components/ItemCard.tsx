@@ -6,6 +6,8 @@ import {
   StyleSheet,
 } from "react-native";
 
+import { Ionicons } from "@expo/vector-icons";
+
 import { Item } from "../types";
 import { formatarMoeda } from "../utils/moeda";
 import { useTheme } from "../theme/ThemeContext";
@@ -27,7 +29,7 @@ export function ItemCard({ item, onToggle, onExcluir }: ItemCardProps) {
         <Image source={{ uri: item.foto }} style={styles.foto} />
       ) : (
         <View style={[styles.foto, styles.fotoVazia]}>
-          <Text style={styles.fotoVaziaIcone}>🛒</Text>
+          <Ionicons name="cart-outline" size={24} color={colors.primary} />
         </View>
       )}
 
@@ -42,7 +44,11 @@ export function ItemCard({ item, onToggle, onExcluir }: ItemCardProps) {
         <Text style={styles.valor} numberOfLines={1}>
           {formatarMoeda(item.valor)}
           {item.data && (
-            <Text style={styles.data}>📅 {item.data}</Text>
+            <Text style={styles.data}>
+              {"   "}
+              <Ionicons name="calendar-outline" size={11} color={colors.textSecondary} />{" "}
+              {item.data}
+            </Text>
           )}
         </Text>
       </View>
@@ -51,15 +57,20 @@ export function ItemCard({ item, onToggle, onExcluir }: ItemCardProps) {
         <TouchableOpacity
           style={[styles.check, item.concluido && styles.checkAtivo]}
           onPress={() => onToggle(item.id)}
+          accessibilityLabel={item.concluido ? "Desmarcar item" : "Marcar como concluído"}
         >
-          <Text style={[styles.checkText, item.concluido && styles.checkTextAtivo]}>
-            {item.concluido ? "✓" : ""}
-          </Text>
+          {item.concluido && (
+            <Ionicons name="checkmark" size={17} color={colors.onPrimary} />
+          )}
         </TouchableOpacity>
 
         {onExcluir && (
-          <TouchableOpacity style={styles.excluir} onPress={() => onExcluir(item.id)}>
-            <Text style={styles.excluirTexto}>🗑️</Text>
+          <TouchableOpacity
+            style={styles.excluir}
+            onPress={() => onExcluir(item.id)}
+            accessibilityLabel="Excluir item"
+          >
+            <Ionicons name="trash-outline" size={18} color={colors.textSecondary} />
           </TouchableOpacity>
         )}
       </View>
@@ -84,7 +95,6 @@ function criarStyles(colors: ThemeColors) {
       justifyContent: "center",
       alignItems: "center",
     },
-    fotoVaziaIcone: { fontSize: 22 },
     informacoes: { flex: 1 },
     nome: { fontSize: 15, fontWeight: "600", color: colors.text },
     nomeConcluido: { textDecorationLine: "line-through" },
@@ -100,10 +110,7 @@ function criarStyles(colors: ThemeColors) {
       alignItems: "center",
     },
     checkAtivo: { backgroundColor: colors.primary, borderColor: colors.primary },
-    checkText: { fontSize: 15, fontWeight: "bold", color: colors.onPrimary },
-    checkTextAtivo: { color: colors.onPrimary },
     excluir: { padding: 4 },
-    excluirTexto: { fontSize: 15, opacity: 0.6 },
     data: { marginTop: 3, fontSize: 11, color: colors.textSecondary },
   });
 }

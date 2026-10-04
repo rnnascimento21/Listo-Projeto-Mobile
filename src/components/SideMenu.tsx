@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 
 import { useTheme } from "../theme/ThemeContext";
 import type { ThemeColors } from "../theme/colors";
@@ -112,7 +113,12 @@ export function SideMenu({
               style={styles.item}
               onPress={() => selecionar(onAbrirPerfil)}
             >
-              <Text style={styles.itemIcone}>👤</Text>
+              <Ionicons
+                name="person-outline"
+                size={20}
+                color={colors.text}
+                style={styles.itemIcone}
+              />
               <Text style={styles.itemTexto}>Perfil</Text>
             </TouchableOpacity>
 
@@ -120,7 +126,12 @@ export function SideMenu({
               style={styles.item}
               onPress={() => selecionar(onAbrirConfiguracoes)}
             >
-              <Text style={styles.itemIcone}>⚙️</Text>
+              <Ionicons
+                name="settings-outline"
+                size={20}
+                color={colors.text}
+                style={styles.itemIcone}
+              />
               <Text style={styles.itemTexto}>Configurações</Text>
             </TouchableOpacity>
           </View>
@@ -129,7 +140,12 @@ export function SideMenu({
             style={styles.sair}
             onPress={() => selecionar(onSair)}
           >
-            <Text style={styles.itemIcone}>🚪</Text>
+            <Ionicons
+              name="log-out-outline"
+              size={20}
+              color={colors.primary}
+              style={styles.itemIcone}
+            />
             <Text style={styles.sairTexto}>Sair</Text>
           </TouchableOpacity>
         </Animated.View>
@@ -204,7 +220,6 @@ function criarStyles(colors: ThemeColors) {
 
     itemIcone: {
       width: 24,
-      fontSize: 20,
       textAlign: "center",
     },
 

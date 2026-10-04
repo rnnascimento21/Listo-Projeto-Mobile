@@ -10,6 +10,7 @@ import {
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 
 import { Item, Lista } from "../types";
 import { ItemCard } from "../components/ItemCard";
@@ -150,16 +151,21 @@ export default function ItensDaLista({
         <TouchableOpacity
           style={styles.voltarBotao}
           onPress={onVoltar}
+          accessibilityLabel="Voltar"
         >
-          <Text style={styles.voltarIcone}>
-            ←
-          </Text>
+          <Ionicons
+            name="arrow-back"
+            size={18}
+            color={colors.text}
+          />
         </TouchableOpacity>
 
         <View style={styles.headerTextos}>
-          <Text style={styles.emoji}>
-            {lista.emoji}
-          </Text>
+          <Ionicons
+            name={lista.icone}
+            size={22}
+            color={colors.primary}
+          />
 
           <Text
             style={styles.titulo}
@@ -224,10 +230,18 @@ export default function ItensDaLista({
             setSeletorVisivel(true)
           }
         >
+          <Ionicons
+            name="calendar-outline"
+            size={16}
+            color={
+              dataSelecionada
+                ? colors.primary
+                : colors.textSecondary
+            }
+          />
           <Text style={styles.dataBotaoTexto}>
-            {dataSelecionada
-              ? `📅 ${dataSelecionada}`
-              : "📅 Escolher data (opcional)"}
+            {dataSelecionada ??
+              "Escolher data (opcional)"}
           </Text>
         </TouchableOpacity>
 
@@ -235,8 +249,13 @@ export default function ItensDaLista({
           style={styles.botao}
           onPress={adicionarItem}
         >
+          <Ionicons
+            name="add"
+            size={20}
+            color={colors.onPrimary}
+          />
           <Text style={styles.botaoTexto}>
-            + Adicionar item
+            Adicionar item
           </Text>
         </TouchableOpacity>
       </View>
@@ -260,9 +279,15 @@ export default function ItensDaLista({
         )}
         ListEmptyComponent={
           <View style={styles.vazio}>
-            <Text style={styles.vazioIcone}>
-              📋
-            </Text>
+            <Ionicons
+              name={
+                itensDaLista.length === 0
+                  ? "clipboard-outline"
+                  : "search-outline"
+              }
+              size={48}
+              color={colors.primary}
+            />
 
             <Text style={styles.vazioTitulo}>
               {itensDaLista.length === 0
@@ -323,20 +348,11 @@ function criarStyles(colors: ThemeColors) {
       alignItems: "center",
     },
 
-    voltarIcone: {
-      fontSize: 18,
-      color: colors.text,
-    },
-
     headerTextos: {
       flex: 1,
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
-    },
-
-    emoji: {
-      fontSize: 22,
     },
 
     titulo: {
@@ -398,8 +414,10 @@ function criarStyles(colors: ThemeColors) {
       borderWidth: 1,
       borderColor: colors.border,
       borderRadius: 12,
+      flexDirection: "row",
       justifyContent: "center",
       alignItems: "center",
+      gap: 6,
       marginBottom: 10,
     },
 
@@ -412,8 +430,10 @@ function criarStyles(colors: ThemeColors) {
       height: 52,
       backgroundColor: colors.primary,
       borderRadius: 15,
+      flexDirection: "row",
       justifyContent: "center",
       alignItems: "center",
+      gap: 6,
     },
 
     botaoTexto: {
@@ -429,10 +449,6 @@ function criarStyles(colors: ThemeColors) {
     vazio: {
       alignItems: "center",
       paddingTop: 50,
-    },
-
-    vazioIcone: {
-      fontSize: 45,
     },
 
     vazioTitulo: {

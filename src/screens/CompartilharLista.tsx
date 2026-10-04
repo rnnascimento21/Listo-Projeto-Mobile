@@ -8,8 +8,10 @@ import {
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 
 import { Lista } from "../types";
+import { BotaoVoltar } from "../components/BotaoVoltar";
 import { useTheme } from "../theme/ThemeContext";
 
 type Props = {
@@ -42,11 +44,7 @@ export default function CompartilharLista({
       ]}
     >
       <View style={styles.header}>
-        <TouchableOpacity onPress={onVoltar}>
-          <Text style={[styles.voltar, { color: colors.primary }]}>
-            ← Voltar
-          </Text>
-        </TouchableOpacity>
+        <BotaoVoltar onPress={onVoltar} />
 
         <Text style={[styles.titulo, { color: colors.text }]}>
           Compartilhar lista
@@ -56,7 +54,7 @@ export default function CompartilharLista({
       </View>
 
       <View style={styles.conteudo}>
-        <Text style={styles.emoji}>{lista.emoji}</Text>
+        <Ionicons name={lista.icone} size={64} color={colors.primary} />
 
         <Text style={[styles.nomeLista, { color: colors.text }]}>
           {lista.nome}
@@ -98,8 +96,9 @@ export default function CompartilharLista({
           ]}
           onPress={copiarCodigo}
         >
+          <Ionicons name="copy-outline" size={18} color="#FFFFFF" />
           <Text style={styles.botaoTexto}>
-            📋 Copiar código
+            Copiar código
           </Text>
         </TouchableOpacity>
 
@@ -110,13 +109,14 @@ export default function CompartilharLista({
           ]}
           onPress={onGerenciarParticipantes}
         >
+          <Ionicons name="people-outline" size={18} color={colors.primary} />
           <Text
             style={[
               styles.botaoSecundarioTexto,
               { color: colors.primary },
             ]}
           >
-            👥 Gerenciar participantes
+            Gerenciar participantes
           </Text>
         </TouchableOpacity>
       </View>
@@ -137,11 +137,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
 
-  voltar: {
-    fontSize: 16,
-    fontWeight: "600",
-  },
-
   titulo: {
     fontSize: 20,
     fontWeight: "700",
@@ -152,10 +147,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 24,
     paddingTop: 40,
-  },
-
-  emoji: {
-    fontSize: 64,
   },
 
   nomeLista: {
@@ -194,7 +185,10 @@ const styles = StyleSheet.create({
     width: "100%",
     padding: 16,
     borderRadius: 12,
+    flexDirection: "row",
+    justifyContent: "center",
     alignItems: "center",
+    gap: 8,
     marginTop: 20,
   },
 
@@ -208,7 +202,10 @@ const styles = StyleSheet.create({
     width: "100%",
     padding: 16,
     borderRadius: 12,
+    flexDirection: "row",
+    justifyContent: "center",
     alignItems: "center",
+    gap: 8,
     marginTop: 12,
     borderWidth: 1,
   },

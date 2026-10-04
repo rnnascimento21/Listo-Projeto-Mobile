@@ -1,6 +1,7 @@
-import { StyleSheet, Switch, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { BotaoVoltar } from "../components/BotaoVoltar";
 import { useTheme } from "../theme/ThemeContext";
 import type { ThemeColors } from "../theme/colors";
 
@@ -20,9 +21,7 @@ export default function Configuracoes({ onVoltar }: ConfiguracoesProps) {
   return (
     <SafeAreaView style={styles.area}>
       <View style={styles.cabecalho}>
-        <TouchableOpacity onPress={onVoltar} accessibilityLabel="Voltar">
-          <Text style={styles.voltarTexto}>{"‹ Voltar"}</Text>
-        </TouchableOpacity>
+        <BotaoVoltar onPress={onVoltar} />
 
         <Text style={styles.titulo}>Configurações</Text>
       </View>
@@ -80,12 +79,6 @@ function criarStyles(colors: ThemeColors) {
       paddingTop: 12,
       paddingBottom: 16,
       gap: 16,
-    },
-
-    voltarTexto: {
-      fontSize: 15,
-      fontWeight: "600",
-      color: colors.primary,
     },
 
     titulo: {

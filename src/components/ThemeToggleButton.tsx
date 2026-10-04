@@ -1,11 +1,12 @@
-import { StyleSheet, Text, TouchableOpacity } from "react-native";
+import { StyleSheet, TouchableOpacity } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 
 import { useTheme } from "../theme/ThemeContext";
 import type { ThemeColors } from "../theme/colors";
 
 /**
- * Botão flutuante (☀️/🌙) que alterna entre tema claro e escuro.
+ * Botão flutuante (ícone de lua/sol) que alterna entre tema claro e escuro.
  * Usado nas telas de Login e Cadastro (na HomeScreen o mesmo controle
  * mora dentro da tela de Configurações, acessível pelo menu lateral).
  *
@@ -30,7 +31,11 @@ export function ThemeToggleButton() {
         tema === "claro" ? "Ativar tema escuro" : "Ativar tema claro"
       }
     >
-      <Text style={styles.icone}>{tema === "claro" ? "🌙" : "☀️"}</Text>
+      <Ionicons
+        name={tema === "claro" ? "moon-outline" : "sunny-outline"}
+        size={20}
+        color={colors.primary}
+      />
     </TouchableOpacity>
   );
 }
@@ -49,10 +54,6 @@ function criarStyles(colors: ThemeColors) {
       borderColor: colors.border,
       justifyContent: "center",
       alignItems: "center",
-    },
-
-    icone: {
-      fontSize: 18,
     },
   });
 }
