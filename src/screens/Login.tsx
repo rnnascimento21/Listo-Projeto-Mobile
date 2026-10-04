@@ -17,6 +17,7 @@ import type { ThemeColors } from "../theme/colors";
 import type { Usuario } from "../types";
 import { API_URL } from "../services/api";
 import { ThemeToggleButton } from "../components/ThemeToggleButton";
+import { LogoListo, LogoDeFundo } from "../components/LogoListo";
 
 interface LoginProps {
   // Chamado quando o usuário clica em "Criar conta" (vai para a tela de cadastro).
@@ -85,6 +86,7 @@ export default function Login({ onCadastro, onLoginSuccess }: LoginProps) {
 
   return (
     <SafeAreaView style={styles.area}>
+      <LogoDeFundo />
       <ThemeToggleButton />
 
       <KeyboardAvoidingView
@@ -94,7 +96,7 @@ export default function Login({ onCadastro, onLoginSuccess }: LoginProps) {
         <View style={styles.card}>
           <View style={styles.logo}>
             <View style={styles.logoIcone}>
-              <Text style={styles.logoIconeTexto}>✓</Text>
+              <LogoListo tamanho={36} />
             </View>
             <Text style={styles.logoTexto}>
               List<Text style={styles.logoTextoDestaque}>ô</Text>
@@ -111,6 +113,7 @@ export default function Login({ onCadastro, onLoginSuccess }: LoginProps) {
             style={styles.input}
             placeholder="seu@email.com"
             placeholderTextColor={colors.textSecondary}
+            selectionColor={colors.primary}
             autoCapitalize="none"
             keyboardType="email-address"
             value={email}
@@ -123,6 +126,7 @@ export default function Login({ onCadastro, onLoginSuccess }: LoginProps) {
               style={styles.senhaInput}
               placeholder="Digite sua senha"
               placeholderTextColor={colors.textSecondary}
+              selectionColor={colors.primary}
               secureTextEntry={!mostrarSenha}
               value={senha}
               onChangeText={setSenha}
@@ -185,18 +189,9 @@ function criarStyles(colors: ThemeColors) {
     },
 
     logoIcone: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: colors.primary,
-      justifyContent: "center",
-      alignItems: "center",
+      width: 36,
+      height: 36,
       marginRight: 8,
-    },
-
-    logoIconeTexto: {
-      color: colors.onPrimary,
-      fontWeight: "800",
     },
 
     logoTexto: {

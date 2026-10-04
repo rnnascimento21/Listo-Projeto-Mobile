@@ -9,6 +9,7 @@ import {
   View,
   StyleSheet,
   Alert,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -17,15 +18,17 @@ import Animated, {
   FadeInDown,
   FadeInUp,
   FadeIn,
-  Layout,
+  FadeOut,
+  LinearTransition,
   useSharedValue,
   useAnimatedStyle,
   withSpring,
-  withSequence,
 } from "react-native-reanimated";
 
 import { Item, Lista, Usuario } from "../types";
 import { SideMenu } from "../components/SideMenu";
+import { useFiltroCategoria } from "../hooks/useFiltroCategoria";
+import { usePopAoSelecionar } from "../hooks/usePopAoSelecionar";
 import { useTheme } from "../theme/ThemeContext";
 import type { ThemeColors } from "../theme/colors";
 
@@ -44,29 +47,30 @@ type ListasProps = {
   onSair: () => void;
 };
 
-// Botão de emoji com "pop" de escala ao ser selecionado
+// Grade de emojis: 5 por linha, com tamanho calculado pela largura da tela
+const EMOJIS_POR_LINHA = 5;
+const ESPACO_ENTRE_EMOJIS = 8;
+const PADDING_TELA = 20;
+const TAMANHO_MAXIMO_EMOJI = 56;
+
+// Botão de emoji com efeito de mola ao ser selecionado
 function EmojiBotao({
   emoji,
   ativo,
+  tamanho,
   onPress,
   colors,
 }: {
   emoji: string;
   ativo: boolean;
+  tamanho: number;
   onPress: () => void;
   colors: ThemeColors;
 }) {
-  const escala = useSharedValue(1);
-
-  const estiloAnimado = useAnimatedStyle(() => ({
-    transform: [{ scale: escala.value }],
-  }));
+  const s = styles(colors);
+  const estiloAnimado = usePopAoSelecionar(ativo);
 
   const aoTocar = () => {
-    escala.value = withSequence(
-      withSpring(1.3, { damping: 8 }),
-      withSpring(1, { damping: 8 })
-    );
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onPress();
   };
@@ -75,17 +79,54 @@ function EmojiBotao({
     <Animated.View style={estiloAnimado}>
       <TouchableOpacity
         style={[
-          styles(colors).emojiBotao,
-          ativo && styles(colors).emojiBotaoAtivo,
+          s.emojiBotao,
+          { width: tamanho, height: tamanho, borderRadius: tamanho * 0.3 },
+          ativo && s.emojiBotaoAtivo,
         ]}
         onPress={aoTocar}
         activeOpacity={0.8}
       >
-        <Text style={styles(colors).emojiTexto}>{emoji}</Text>
+        <Text style={[s.emojiTexto, { fontSize: tamanho * 0.45 }]}>{emoji}</Text>
       </TouchableOpacity>
     </Animated.View>
   );
 }
+
+// Botão de categoria com o mesmo efeito de mola dos emojis
+function CategoriaChip({
+  rotulo,
+  ativo,
+  onPress,
+  colors,
+}: {
+  rotulo: string;
+  ativo: boolean;
+  onPress: () => void;
+  colors: ThemeColors;
+}) {
+  const s = styles(colors);
+  const estiloAnimado = usePopAoSelecionar(ativo);
+
+  const aoTocar = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    onPress();
+  };
+
+  return (
+    <Animated.View style={estiloAnimado}>
+      <TouchableOpacity
+        style={[s.chip, ativo && s.chipAtivo]}
+        onPress={aoTocar}
+        activeOpacity={0.8}
+      >
+        <Text style={s.chipTexto}>{rotulo}</Text>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
+
+// Mola firme: assenta rápido, sem ficar balançando
+const MOLA_FIRME = { damping: 18, stiffness: 220 };
 
 // Card de pasta com entrada em cascata e leve "press" de escala
 function CardPasta({
@@ -105,6 +146,7 @@ function CardPasta({
   onCompartilhar: () => void;
   onExcluir: () => void;
 }) {
+  const s = styles(colors);
   const escala = useSharedValue(1);
   const estiloAnimado = useAnimatedStyle(() => ({
     transform: [{ scale: escala.value }],
@@ -112,16 +154,15 @@ function CardPasta({
 
   return (
     <Animated.View
-      entering={FadeInDown.delay(index * 80).springify().damping(14)}
-        layout={Layout.springify()}
+      // Entrada curta, com cascata limitada para não demorar em listas grandes
+      entering={FadeInDown.delay(Math.min(index, 6) * 50).duration(260)}
+      exiting={FadeOut.duration(150)}
       style={estiloAnimado}
-
     >
-
       <TouchableOpacity
         activeOpacity={0.9}
-        onPressIn={() => (escala.value = withSpring(0.97))}
-        onPressOut={() => (escala.value = withSpring(1))}
+        onPressIn={() => (escala.value = withSpring(0.97, MOLA_FIRME))}
+        onPressOut={() => (escala.value = withSpring(1, MOLA_FIRME))}
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
           onAbrir();
@@ -130,31 +171,30 @@ function CardPasta({
       >
         <LinearGradient
           colors={[colors.surface, colors.surfaceElevated ?? colors.surface]}
-          style={styles(colors).card}
+          style={s.card}
         >
           <LinearGradient
             colors={[colors.primary, colors.primaryLight ?? colors.primary]}
-            style={styles(colors).cardIcone}
+            style={s.cardIcone}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
           >
-            <Text style={styles(colors).cardEmoji}>{lista.emoji}</Text>
+            <Text style={s.cardEmoji}>{lista.emoji}</Text>
           </LinearGradient>
 
-          <View style={styles(colors).cardTextos}>
-            <Text style={styles(colors).cardNome}>{lista.nome}</Text>
-            <Text style={styles(colors).cardSubtexto}>
+          <View style={s.cardTextos}>
+            <Text style={s.cardNome}>{lista.nome}</Text>
+            <Text style={s.cardSubtexto}>
               {totalItens} {totalItens === 1 ? "item" : "itens"}
             </Text>
           </View>
 
-          <TouchableOpacity
-  style={styles(colors).cardCompartilhar} onPress={onCompartilhar}>
-  <Text style={styles(colors).cardCompartilharTexto}>🔗</Text>
-</TouchableOpacity>
+          <TouchableOpacity style={s.cardCompartilhar} onPress={onCompartilhar}>
+            <Text style={s.cardCompartilharTexto}>🔗</Text>
+          </TouchableOpacity>
 
-          <TouchableOpacity style={styles(colors).cardExcluir} onPress={onExcluir}>
-            <Text style={styles(colors).cardExcluirTexto}>🗑️</Text>
+          <TouchableOpacity style={s.cardExcluir} onPress={onExcluir}>
+            <Text style={s.cardExcluirTexto}>🗑️</Text>
           </TouchableOpacity>
         </LinearGradient>
       </TouchableOpacity>
@@ -174,17 +214,28 @@ export default function Listas({
   onAbrirConfiguracoes,
   onSair,
 }: ListasProps) {
-  const { colors } = useTheme();
+  const { colors, degradeAtivo } = useTheme();
   const s = styles(colors);
+  const { width: larguraTela } = useWindowDimensions();
+
+  // Tamanho de cada emoji para caberem 5 por linha em qualquer tela
+  const tamanhoEmoji = Math.min(
+    TAMANHO_MAXIMO_EMOJI,
+    Math.floor(
+      (larguraTela - PADDING_TELA * 2 - ESPACO_ENTRE_EMOJIS * (EMOJIS_POR_LINHA - 1)) /
+        EMOJIS_POR_LINHA
+    )
+  );
 
   const [menuAberto, setMenuAberto] = useState(false);
   const [nomeNovaLista, setNomeNovaLista] = useState("");
   const [emojiSelecionado, setEmojiSelecionado] = useState(EMOJIS_DISPONIVEIS[0]);
-  const [categoriaSelecionada, setCategoriaSelecionada] = useState<string | null>(null);
-  const categoriasDisponiveis = Array.from(new Set(listas.map((lista) => lista.emoji)));
-  const listasFiltradas = categoriaSelecionada
-    ? listas.filter((lista) => lista.emoji === categoriaSelecionada)
-    : listas;
+  const {
+    categoriasDisponiveis,
+    categoriaSelecionada,
+    setCategoriaSelecionada,
+    listasFiltradas,
+  } = useFiltroCategoria(listas);
 
   const primeiroNome = usuario.nome.split(" ")[0];
 
@@ -228,11 +279,14 @@ export default function Listas({
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-      <View style={{ flex: 1 }}>
-        <LinearGradient
-          colors={[colors.background, colors.primary + "15", colors.background]}
-          style={StyleSheet.absoluteFill}
-        />
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
+        {/* Degradê roxo de fundo (pode ser desligado nas Configurações) */}
+        {degradeAtivo && (
+          <LinearGradient
+            colors={[colors.background, colors.primary + "15", colors.background]}
+            style={StyleSheet.absoluteFill}
+          />
+        )}
 
         <SafeAreaView style={s.container}>
           <Animated.View entering={FadeInDown.duration(500)} style={s.header}>
@@ -259,6 +313,7 @@ export default function Listas({
                 style={s.inputComIcone}
                 placeholder="Ex: Viagem"
                 placeholderTextColor={colors.textSecondary}
+                selectionColor={colors.primary}
                 value={nomeNovaLista}
                 onChangeText={setNomeNovaLista}
                 returnKeyType="done"
@@ -266,21 +321,18 @@ export default function Listas({
               />
             </View>
 
-            <FlatList
-              data={EMOJIS_DISPONIVEIS}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyExtractor={(emoji) => emoji}
-              contentContainerStyle={s.emojiLista}
-              renderItem={({ item: emoji }) => (
+            <View style={s.emojiGrade}>
+              {EMOJIS_DISPONIVEIS.map((emoji) => (
                 <EmojiBotao
+                  key={emoji}
                   emoji={emoji}
                   ativo={emojiSelecionado === emoji}
+                  tamanho={tamanhoEmoji}
                   onPress={() => setEmojiSelecionado(emoji)}
                   colors={colors}
                 />
-              )}
-            />
+              ))}
+            </View>
 
             <TouchableOpacity
               onPress={adicionarLista}
@@ -305,29 +357,32 @@ export default function Listas({
       horizontal
       showsHorizontalScrollIndicator={false}
       keyExtractor={(item) => item}
-      contentContainerStyle={{ gap: 8 }}
-      renderItem={({ item }) => {
-        const ativo =
-          item === "Todas"
-            ? categoriaSelecionada === null
-            : categoriaSelecionada === item;
-        return (
-          <TouchableOpacity
-            onPress={() =>
-              setCategoriaSelecionada(item === "Todas" ? null : item)
-            }
-            style={[s.chip, ativo && s.chipAtivo]}
-          >
-            <Text style={s.chipTexto}>{item}</Text>
-          </TouchableOpacity>
-        );
-      }}
+      contentContainerStyle={s.chipLista}
+      renderItem={({ item }) => (
+        <CategoriaChip
+          rotulo={item}
+          ativo={
+            item === "Todas"
+              ? categoriaSelecionada === null
+              : categoriaSelecionada === item
+          }
+          onPress={() =>
+            setCategoriaSelecionada(item === "Todas" ? null : item)
+          }
+          colors={colors}
+        />
+      )}
     />
   </View>
 )}
-          <FlatList
+          <Animated.FlatList
             data={listasFiltradas}
             keyExtractor={(lista) => lista.id}
+            // Quando pastas entram/saem (criar, excluir ou trocar de categoria),
+            // as demais deslizam para o lugar com mola firme
+            itemLayoutAnimation={LinearTransition.springify()
+              .damping(MOLA_FIRME.damping)
+              .stiffness(MOLA_FIRME.stiffness)}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={s.lista}
             renderItem={({ item: lista, index }) => {
@@ -371,7 +426,7 @@ export default function Listas({
 
 function styles(colors: ThemeColors) {
   return StyleSheet.create({
-    container: { flex: 1, paddingHorizontal: 20 },
+    container: { flex: 1, paddingHorizontal: PADDING_TELA },
     header: {
       flexDirection: "row",
       justifyContent: "space-between",
@@ -422,17 +477,20 @@ cardCompartilharTexto: {
     },
     inputComIcone: { flex: 1, fontSize: 15, color: colors.text, padding: 0 },
 
-    emojiLista: { gap: 8, paddingBottom: 4, marginBottom: 12 },
+    emojiGrade: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      // Distribui os botões de ponta a ponta, sem sobra no lado direito
+      justifyContent: "space-between",
+      gap: ESPACO_ENTRE_EMOJIS,
+      marginBottom: 12,
+    },
     emojiBotao: {
-      width: 44,
-      height: 44,
-      borderRadius: 14,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
       justifyContent: "center",
       alignItems: "center",
-      marginRight: 8,
     },
     emojiBotaoAtivo: { borderColor: colors.primary, backgroundColor: colors.primary + "22" },
     emojiTexto: { fontSize: 19 },
@@ -476,6 +534,8 @@ cardCompartilharTexto: {
     cardExcluir: { padding: 8 },
     cardExcluirTexto: { fontSize: 17 },
     secaoCategorias: { marginBottom: 22 },
+    // Folga em volta dos chips para o "pop" de 10% não ser cortado pela rolagem
+    chipLista: { gap: 8, paddingVertical: 4, paddingHorizontal: 4 },
 chip: {
   paddingHorizontal: 14,
   paddingVertical: 8,

@@ -5,12 +5,19 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./assets/listo-icone-app-1024.png",
     "ios": {
       "supportsTablet": true
     },
-    "android": {},
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/listo-android-foreground-1024.png",
+        "backgroundColor": "#5b2bb5"
+      }
+    },
     "web": {
-      "bundler": "metro"
+      "bundler": "metro",
+      "favicon": "./assets/listo-icone-arredondado-1024.png"
     },
     "plugins": [
       "expo-status-bar"

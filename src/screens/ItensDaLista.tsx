@@ -13,7 +13,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Item, Lista } from "../types";
 import { ItemCard } from "../components/ItemCard";
+import { SearchBar } from "../components/SearchBar";
+import { ItemFilter } from "../components/ItemFilter";
 import { SeletorData } from "./SeletorData";
+import { useItens } from "../hooks/useItens";
+import {
+  formatarMoeda,
+  mascararValor,
+  valorDoTexto,
+} from "../utils/moeda";
 
 import { useTheme } from "../theme/ThemeContext";
 import type { ThemeColors } from "../theme/colors";
@@ -46,9 +54,16 @@ export default function ItensDaLista({
   const [seletorVisivel, setSeletorVisivel] =
     useState(false);
 
-  const itensDaLista = itens.filter(
-    (item) => item.listaId === lista.id
-  );
+  // Lógica de busca, filtro e conclusão fica no Custom Hook
+  const {
+    busca,
+    setBusca,
+    filtro,
+    setFiltro,
+    itensDaLista,
+    itensFiltrados,
+    alternarConcluido,
+  } = useItens(itens, setItens, lista.id);
 
   // ADICIONAR ITEM
   const adicionarItem = () => {
@@ -61,9 +76,7 @@ export default function ItensDaLista({
       return;
     }
 
-    const valorNumerico = parseFloat(
-      valor.replace(",", ".")
-    );
+    const valorNumerico = valorDoTexto(valor);
 
     if (isNaN(valorNumerico)) {
       Alert.alert(
@@ -78,8 +91,7 @@ export default function ItensDaLista({
       id: Date.now().toString(),
       nome: nome.trim(),
       valor: valorNumerico,
-      foto:
-        "https://images.unsplash.com/photo-1542838132-92c53300491e",
+      foto: "",
       concluido: false,
       listaId: lista.id,
       data: dataSelecionada,
@@ -93,20 +105,6 @@ export default function ItensDaLista({
     setNome("");
     setValor("");
     setDataSelecionada(undefined);
-  };
-
-  // CONCLUIR ITEM
-  const alternarConcluido = (id: string) => {
-    setItens((atual) =>
-      atual.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              concluido: !item.concluido,
-            }
-          : item
-      )
-    );
   };
 
   // EXCLUIR ITEM
@@ -184,8 +182,12 @@ export default function ItensDaLista({
           Valor total
         </Text>
 
-        <Text style={styles.total}>
-          R$ {total.toFixed(2).replace(".", ",")}
+        <Text
+          style={styles.total}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {formatarMoeda(total)}
         </Text>
       </View>
 
@@ -197,19 +199,23 @@ export default function ItensDaLista({
           placeholderTextColor={
             colors.textSecondary
           }
+          selectionColor={colors.primary}
           value={nome}
           onChangeText={setNome}
         />
 
         <TextInput
           style={styles.input}
-          placeholder="Valor aproximado"
+          placeholder="Valor aproximado (R$)"
           placeholderTextColor={
             colors.textSecondary
           }
-          keyboardType="decimal-pad"
+          selectionColor={colors.primary}
+          keyboardType="number-pad"
           value={valor}
-          onChangeText={setValor}
+          onChangeText={(texto) =>
+            setValor(mascararValor(texto))
+          }
         />
 
         <TouchableOpacity
@@ -235,9 +241,13 @@ export default function ItensDaLista({
         </TouchableOpacity>
       </View>
 
+      {/* BUSCA E FILTRO */}
+      <SearchBar texto={busca} onChangeTexto={setBusca} />
+      <ItemFilter filtroAtual={filtro} onSelecionarFiltro={setFiltro} />
+
       {/* LISTA */}
       <FlatList
-        data={itensDaLista}
+        data={itensFiltrados}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.lista}
@@ -255,11 +265,15 @@ export default function ItensDaLista({
             </Text>
 
             <Text style={styles.vazioTitulo}>
-              Nenhum item ainda
+              {itensDaLista.length === 0
+                ? "Nenhum item ainda"
+                : "Nenhum item encontrado"}
             </Text>
 
             <Text style={styles.vazioTexto}>
-              Adicione o primeiro item acima.
+              {itensDaLista.length === 0
+                ? "Adicione o primeiro item acima."
+                : "Tente outra busca ou filtro."}
             </Text>
           </View>
         }

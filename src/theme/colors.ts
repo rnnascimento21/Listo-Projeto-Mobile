@@ -31,8 +31,10 @@ export const darkColors: ThemeColors = {
   border: "#332D40",
   text: "#F3F1F7",
   textSecondary: "#A29DB0",
-  primary: "#9061F9",
-  primaryLight: "#A78BFA",
+  // Roxo "quente" (puxado para o magenta): os tons anteriores
+  // (#9061F9 / #A78BFA) eram violeta-azulados e pareciam azul no fundo escuro
+  primary: "#9333EA",
+  primaryLight: "#A855F7",
   onPrimary: "#FFFFFF",
   success: "#4ADE80",
 };

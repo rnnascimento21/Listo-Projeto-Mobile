@@ -7,6 +7,7 @@ import {
 } from "react-native";
 
 import { Item } from "../types";
+import { formatarMoeda } from "../utils/moeda";
 import { useTheme } from "../theme/ThemeContext";
 import type { ThemeColors } from "../theme/colors";
 
@@ -22,20 +23,24 @@ export function ItemCard({ item, onToggle, onExcluir }: ItemCardProps) {
 
   return (
     <View style={[styles.card, item.concluido && styles.cardConcluido]}>
-      <Image
-        source={{ uri: item.foto || "https://via.placeholder.com/64" }}
-        style={styles.foto}
-      />
+      {item.foto ? (
+        <Image source={{ uri: item.foto }} style={styles.foto} />
+      ) : (
+        <View style={[styles.foto, styles.fotoVazia]}>
+          <Text style={styles.fotoVaziaIcone}>🛒</Text>
+        </View>
+      )}
 
       <View style={styles.informacoes}>
-        <Text style={[styles.nome, item.concluido && styles.nomeConcluido]}>
+        <Text
+          style={[styles.nome, item.concluido && styles.nomeConcluido]}
+          numberOfLines={2}
+        >
           {item.nome}
         </Text>
 
-        <Text style={styles.valor}>
-          {typeof item.valor === "number" && isFinite(item.valor)
-            ? `R$ ${item.valor.toFixed(2).replace(".", ",")}`
-            : "R$ -"}
+        <Text style={styles.valor} numberOfLines={1}>
+          {formatarMoeda(item.valor)}
           {item.data && (
             <Text style={styles.data}>📅 {item.data}</Text>
           )}
@@ -74,6 +79,12 @@ function criarStyles(colors: ThemeColors) {
     },
     cardConcluido: { opacity: 0.55 },
     foto: { width: 52, height: 52, borderRadius: 12, marginRight: 14 },
+    fotoVazia: {
+      backgroundColor: colors.surface,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    fotoVaziaIcone: { fontSize: 22 },
     informacoes: { flex: 1 },
     nome: { fontSize: 15, fontWeight: "600", color: colors.text },
     nomeConcluido: { textDecorationLine: "line-through" },

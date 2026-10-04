@@ -17,9 +17,13 @@ type ThemeContextValue = {
   tema: TemaNome;
   colors: ThemeColors;
   alternarTema: () => void;
+  // Degradê roxo do fundo da tela de pastas (pode ser desligado nas Configurações)
+  degradeAtivo: boolean;
+  alternarDegrade: () => void;
 };
 
 const CHAVE_STORAGE = "@listo/tema";
+const CHAVE_DEGRADE = "@listo/degrade";
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
@@ -37,6 +41,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [tema, setTema] = useState<TemaNome>("claro");
+  const [degradeAtivo, setDegradeAtivo] = useState(true);
 
   useEffect(() => {
     AsyncStorage.getItem(CHAVE_STORAGE).then((temaSalvo) => {
@@ -44,7 +49,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         setTema(temaSalvo);
       }
     });
+
+    AsyncStorage.getItem(CHAVE_DEGRADE).then((degradeSalvo) => {
+      if (degradeSalvo === "desativado") {
+        setDegradeAtivo(false);
+      }
+    });
   }, []);
+
+  function alternarDegrade() {
+    setDegradeAtivo((atual) => {
+      const novo = !atual;
+      AsyncStorage.setItem(CHAVE_DEGRADE, novo ? "ativado" : "desativado");
+      return novo;
+    });
+  }
 
   function alternarTema() {
     setTema((temaAtual) => {
@@ -59,8 +78,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       tema,
       colors: tema === "claro" ? lightColors : darkColors,
       alternarTema,
+      degradeAtivo,
+      alternarDegrade,
     }),
-    [tema]
+    [tema, degradeAtivo]
   );
 
   return (

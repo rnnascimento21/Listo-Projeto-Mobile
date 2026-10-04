@@ -13,7 +13,8 @@ type ConfiguracoesProps = {
  * claro/escuro, que antes vivia como um botão solto na HomeScreen.
  */
 export default function Configuracoes({ onVoltar }: ConfiguracoesProps) {
-  const { tema, colors, alternarTema } = useTheme();
+  const { tema, colors, alternarTema, degradeAtivo, alternarDegrade } =
+    useTheme();
   const styles = criarStyles(colors);
 
   return (
@@ -38,6 +39,24 @@ export default function Configuracoes({ onVoltar }: ConfiguracoesProps) {
           <Switch
             value={tema === "escuro"}
             onValueChange={alternarTema}
+            trackColor={{ false: colors.border, true: colors.primary }}
+            thumbColor={colors.onPrimary}
+          />
+        </View>
+
+        <View style={styles.linha}>
+          <View style={styles.linhaTexto}>
+            <Text style={styles.linhaLabel}>Degradê nas pastas</Text>
+            <Text style={styles.linhaDescricao}>
+              {degradeAtivo
+                ? "Fundo roxo em degradê na tela de pastas"
+                : "Fundo liso na tela de pastas"}
+            </Text>
+          </View>
+
+          <Switch
+            value={degradeAtivo}
+            onValueChange={alternarDegrade}
             trackColor={{ false: colors.border, true: colors.primary }}
             thumbColor={colors.onPrimary}
           />
@@ -77,6 +96,7 @@ function criarStyles(colors: ThemeColors) {
 
     conteudo: {
       paddingHorizontal: 20,
+      gap: 12,
     },
 
     linha: {
