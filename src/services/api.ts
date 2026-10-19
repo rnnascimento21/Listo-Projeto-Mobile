@@ -40,3 +40,53 @@ export const API_URL = hostDoMetro
       android: "http://10.0.2.2:3000",
       default: "http://localhost:3000",
     });
+
+// Token da sessão atual, enviado em todas as requisições (definido no login).
+let tokenAtual: string | null = null;
+
+export function definirToken(token: string | null) {
+  tokenAtual = token;
+}
+
+// Erro devolvido pelo backend, com o status HTTP (ex: 401 = sessão expirada).
+export class ErroApi extends Error {
+  constructor(
+    mensagem: string,
+    public status: number
+  ) {
+    super(mensagem);
+  }
+}
+
+/**
+ * Faz uma chamada à API já com o token e o JSON configurados.
+ * Lança ErroApi com a mensagem do backend quando a resposta não é OK,
+ * ou ErroApi com status 0 quando não dá para falar com o servidor.
+ */
+export async function requisicao<T = any>(
+  caminho: string,
+  opcoes: { metodo?: "GET" | "POST" | "PUT" | "DELETE"; corpo?: unknown } = {}
+): Promise<T> {
+  let resposta: Response;
+
+  try {
+    resposta = await fetch(`${API_URL}${caminho}`, {
+      method: opcoes.metodo ?? "GET",
+      headers: {
+        "Content-Type": "application/json",
+        ...(tokenAtual ? { Authorization: `Bearer ${tokenAtual}` } : {}),
+      },
+      body: opcoes.corpo !== undefined ? JSON.stringify(opcoes.corpo) : undefined,
+    });
+  } catch {
+    throw new ErroApi("Não foi possível conectar ao servidor.", 0);
+  }
+
+  const dados = await resposta.json().catch(() => ({}));
+
+  if (!resposta.ok) {
+    throw new ErroApi(dados.erro || "Algo deu errado. Tente novamente.", resposta.status);
+  }
+
+  return dados;
+}

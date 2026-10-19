@@ -2,8 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { FiltroStatus } from "../hooks/useItens";
-import { useTheme } from "../theme/ThemeContext";
-import type { ThemeColors } from "../theme/colors";
+import { useTheme } from "../context/ThemeContext";
+import type { ThemeColors } from "../constants/colors";
 
 type ItemFilterProps = {
   filtroAtual: FiltroStatus;

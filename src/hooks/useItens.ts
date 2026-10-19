@@ -4,13 +4,9 @@ import { Item } from "../types";
 
 export type FiltroStatus = "todos" | "pendentes" | "concluidos";
 
-// Custom Hook: concentra a lógica de busca, filtro por status
-// e marcação de concluído dos itens de uma lista.
-export function useItens(
-  itens: Item[],
-  setItens: React.Dispatch<React.SetStateAction<Item[]>>,
-  listaId: string
-) {
+// Custom Hook: concentra a lógica de busca e filtro por status
+// dos itens de uma lista.
+export function useItens(itens: Item[], listaId: string) {
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<FiltroStatus>("todos");
 
@@ -31,19 +27,6 @@ export function useItens(
     return correspondeBusca && correspondeFiltro;
   });
 
-  // Alterna o status do item (pendente <-> concluído)
-  const alternarConcluido = (id: string) => {
-    setItens((prevItens) =>
-      prevItens.map((item) => {
-        if (item.id === id) {
-          return { ...item, concluido: !item.concluido };
-        }
-
-        return item;
-      })
-    );
-  };
-
   return {
     busca,
     setBusca,
@@ -51,6 +34,5 @@ export function useItens(
     setFiltro,
     itensDaLista,
     itensFiltrados,
-    alternarConcluido,
   };
 }

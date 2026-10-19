@@ -16,35 +16,63 @@ import { Item, Lista } from "../types";
 import { ItemCard } from "../components/ItemCard";
 import { SearchBar } from "../components/SearchBar";
 import { ItemFilter } from "../components/ItemFilter";
+import { HistoricoLista } from "../components/HistoricoLista";
+import { MembrosLista } from "../components/MembrosLista";
+import { ModalFormulario } from "../components/ModalFormulario";
 import { SeletorData } from "./SeletorData";
 import { useItens } from "../hooks/useItens";
+import type { CamposDoItem } from "../hooks/useListas";
 import {
   formatarMoeda,
   mascararValor,
   valorDoTexto,
 } from "../utils/moeda";
 
-import { useTheme } from "../theme/ThemeContext";
-import type { ThemeColors } from "../theme/colors";
+import { useTheme } from "../context/ThemeContext";
+import type { ThemeColors } from "../constants/colors";
 
 type ItensDaListaProps = {
   lista: Lista;
   itens: Item[];
-  setItens: React.Dispatch<
-    React.SetStateAction<Item[]>
-  >;
+  usuarioId: number;
   onVoltar: () => void;
+  onCompartilhar: () => void;
+  onAdicionarItem: (campos: CamposDoItem) => void;
+  onEditarItem: (id: string, campos: CamposDoItem) => void;
+  onAlternarConcluido: (id: string) => void;
+  onExcluirItem: (id: string) => void;
 };
+
+type Aba = "lista" | "historico" | "membros";
+
+const ABAS: { chave: Aba; rotulo: string; icone: keyof typeof Ionicons.glyphMap }[] = [
+  { chave: "lista", rotulo: "Lista", icone: "list-outline" },
+  { chave: "historico", rotulo: "Histórico", icone: "time-outline" },
+  { chave: "membros", rotulo: "Membros", icone: "people-outline" },
+];
+
+// Valor em número -> texto da máscara (6.5 -> "6,50"), para preencher a edição
+function valorParaTexto(valor: number) {
+  return mascararValor(String(Math.round(valor * 100)));
+}
 
 export default function ItensDaLista({
   lista,
   itens,
-  setItens,
+  usuarioId,
   onVoltar,
+  onCompartilhar,
+  onAdicionarItem,
+  onEditarItem,
+  onAlternarConcluido,
+  onExcluirItem,
 }: ItensDaListaProps) {
   const { colors } = useTheme();
 
   const styles = criarStyles(colors);
+
+  const [aba, setAba] = useState<Aba>("lista");
+  const [itemEditando, setItemEditando] = useState<Item | null>(null);
 
   const [nome, setNome] = useState("");
   const [valor, setValor] = useState("");
@@ -55,7 +83,7 @@ export default function ItensDaLista({
   const [seletorVisivel, setSeletorVisivel] =
     useState(false);
 
-  // Lógica de busca, filtro e conclusão fica no Custom Hook
+  // Lógica de busca e filtro fica no Custom Hook
   const {
     busca,
     setBusca,
@@ -63,8 +91,7 @@ export default function ItensDaLista({
     setFiltro,
     itensDaLista,
     itensFiltrados,
-    alternarConcluido,
-  } = useItens(itens, setItens, lista.id);
+  } = useItens(itens, lista.id);
 
   // ADICIONAR ITEM
   const adicionarItem = () => {
@@ -88,20 +115,11 @@ export default function ItensDaLista({
       return;
     }
 
-    const novoItem: Item = {
-      id: Date.now().toString(),
+    onAdicionarItem({
       nome: nome.trim(),
       valor: valorNumerico,
-      foto: "",
-      concluido: false,
-      listaId: lista.id,
       data: dataSelecionada,
-    };
-
-    setItens((atual) => [
-      ...atual,
-      novoItem,
-    ]);
+    });
 
     setNome("");
     setValor("");
@@ -121,13 +139,7 @@ export default function ItensDaLista({
         {
           text: "Excluir",
           style: "destructive",
-          onPress: () => {
-            setItens((atual) =>
-              atual.filter(
-                (item) => item.id !== id
-              )
-            );
-          },
+          onPress: () => onExcluirItem(id),
         },
       ]
     );
@@ -180,8 +192,51 @@ export default function ItensDaLista({
             {concluidos}/{itensDaLista.length}
           </Text>
         </View>
+
+        <TouchableOpacity
+          style={styles.voltarBotao}
+          onPress={onCompartilhar}
+          accessibilityLabel="Compartilhar pasta"
+        >
+          <Ionicons
+            name="share-social-outline"
+            size={18}
+            color={colors.primary}
+          />
+        </TouchableOpacity>
       </View>
 
+      {/* ABAS */}
+      <View style={styles.abas}>
+        {ABAS.map((opcao) => {
+          const ativa = aba === opcao.chave;
+          return (
+            <TouchableOpacity
+              key={opcao.chave}
+              style={[styles.aba, ativa && styles.abaAtiva]}
+              onPress={() => setAba(opcao.chave)}
+            >
+              <Ionicons
+                name={opcao.icone}
+                size={18}
+                color={ativa ? colors.primary : colors.textSecondary}
+              />
+              <Text style={[styles.abaTexto, ativa && styles.abaTextoAtivo]}>
+                {opcao.rotulo}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {aba === "historico" && <HistoricoLista itens={itensDaLista} />}
+
+      {aba === "membros" && (
+        <MembrosLista lista={lista} usuarioId={usuarioId} />
+      )}
+
+      {aba === "lista" && (
+      <>
       {/* RESUMO FINANCEIRO */}
       <View style={styles.resumoFinanceiro}>
         <Text style={styles.totalLabel}>
@@ -273,8 +328,9 @@ export default function ItensDaLista({
         renderItem={({ item }) => (
           <ItemCard
             item={item}
-            onToggle={alternarConcluido}
+            onToggle={onAlternarConcluido}
             onExcluir={excluirItem}
+            onEditar={setItemEditando}
           />
         )}
         ListEmptyComponent={
@@ -302,6 +358,52 @@ export default function ItensDaLista({
             </Text>
           </View>
         }
+        ListFooterComponent={
+          itensDaLista.length > 0 ? (
+            <Text style={styles.dica}>
+              Toque no nome para editar · arraste o item para os lados
+            </Text>
+          ) : null
+        }
+      />
+      </>
+      )}
+
+      {/* EDIÇÃO DE ITEM */}
+      <ModalFormulario
+        visivel={itemEditando !== null}
+        titulo="Editar item"
+        campos={[
+          {
+            chave: "nome",
+            rotulo: "Nome",
+            valorInicial: itemEditando?.nome,
+          },
+          {
+            chave: "valor",
+            rotulo: "Valor (R$)",
+            valorInicial: itemEditando ? valorParaTexto(itemEditando.valor) : "",
+            teclado: "number-pad",
+            mascara: mascararValor,
+          },
+        ]}
+        rotuloConfirmar="Salvar"
+        onConfirmar={(valores) => {
+          const novoValor = valorDoTexto(valores.valor);
+
+          if (!valores.nome.trim()) throw new Error("Preencha o nome do item.");
+          if (isNaN(novoValor)) throw new Error("Digite um valor válido.");
+
+          if (itemEditando) {
+            onEditarItem(itemEditando.id, {
+              nome: valores.nome.trim(),
+              valor: novoValor,
+              data: itemEditando.data,
+            });
+          }
+          setItemEditando(null);
+        }}
+        onFechar={() => setItemEditando(null)}
       />
 
       {/* SELETOR DE DATA */}
@@ -370,6 +472,48 @@ function criarStyles(colors: ThemeColors) {
       fontSize: 15,
       fontWeight: "700",
       color: colors.primary,
+    },
+
+    abas: {
+      flexDirection: "row",
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 16,
+      padding: 4,
+      marginBottom: 16,
+    },
+
+    aba: {
+      flex: 1,
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 6,
+      paddingVertical: 10,
+      borderRadius: 12,
+    },
+
+    abaAtiva: {
+      backgroundColor: colors.primary + "1A",
+    },
+
+    abaTexto: {
+      fontSize: 13.5,
+      fontWeight: "600",
+      color: colors.textSecondary,
+    },
+
+    abaTextoAtivo: {
+      color: colors.primary,
+      fontWeight: "800",
+    },
+
+    dica: {
+      textAlign: "center",
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 6,
     },
 
     resumoFinanceiro: {

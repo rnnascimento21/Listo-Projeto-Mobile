@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, TextInput, View } from "react-native";
 
-import { useTheme } from "../theme/ThemeContext";
-import type { ThemeColors } from "../theme/colors";
+import { useTheme } from "../context/ThemeContext";
+import type { ThemeColors } from "../constants/colors";
 
 type SearchBarProps = {
   texto: string;

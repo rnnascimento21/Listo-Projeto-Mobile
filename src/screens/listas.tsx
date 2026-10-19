@@ -27,7 +27,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { Item, Lista, Usuario } from "../types";
-import { SideMenu } from "../components/SideMenu";
+import { ModalFormulario } from "../components/ModalFormulario";
 import { useFiltroCategoria } from "../hooks/useFiltroCategoria";
 import { usePopAoSelecionar } from "../hooks/usePopAoSelecionar";
 import {
@@ -36,20 +36,20 @@ import {
   nomeDaCategoria,
   type IconeCategoria,
 } from "../utils/categorias";
-import { useTheme } from "../theme/ThemeContext";
-import type { ThemeColors } from "../theme/colors";
+import { useTheme } from "../context/ThemeContext";
+import type { ThemeColors } from "../constants/colors";
 
 type ListasProps = {
   usuario: Usuario;
   listas: Lista[];
   itens: Item[];
-  setListas: React.Dispatch<React.SetStateAction<Lista[]>>;
+  onCriarLista: (nome: string, icone: IconeCategoria) => void;
+  onRenomearLista: (listaId: string, nome: string) => void;
+  // Lança erro (ex: código inválido) para a mensagem aparecer no modal
+  onEntrarComCodigo: (codigo: string) => Promise<void>;
   onAbrirLista: (listaId: string) => void;
   onCompartilhar: (listaId: string) => void;
   onExcluirLista: (listaId: string) => void;
-  onAbrirPerfil: () => void;
-  onAbrirConfiguracoes: () => void;
-  onSair: () => void;
 };
 
 // Grade de ícones de categoria: 5 por linha, com tamanho calculado pela largura da tela
@@ -156,6 +156,7 @@ function CardPasta({
   onAbrir,
   onCompartilhar,
   onExcluir,
+  onOpcoes,
 }: {
   lista: Lista;
   totalItens: number;
@@ -164,6 +165,7 @@ function CardPasta({
   onAbrir: () => void;
   onCompartilhar: () => void;
   onExcluir: () => void;
+  onOpcoes: () => void;
 }) {
   const s = styles(colors);
   const escala = useSharedValue(1);
@@ -186,7 +188,10 @@ function CardPasta({
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
           onAbrir();
         }}
-        onLongPress={onExcluir}
+        onLongPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+          onOpcoes();
+        }}
       >
         <LinearGradient
           colors={[colors.surface, colors.surfaceElevated ?? colors.surface]}
@@ -203,9 +208,18 @@ function CardPasta({
 
           <View style={s.cardTextos}>
             <Text style={s.cardNome}>{lista.nome}</Text>
-            <Text style={s.cardSubtexto}>
-              {totalItens} {totalItens === 1 ? "item" : "itens"}
-            </Text>
+            <View style={s.cardSubLinha}>
+              <Text style={s.cardSubtexto}>
+                {totalItens} {totalItens === 1 ? "item" : "itens"}
+              </Text>
+              {/* Pasta compartilhada: mostra quantas pessoas participam */}
+              {lista.totalMembros > 1 && (
+                <View style={s.cardMembros}>
+                  <Ionicons name="people" size={12} color={colors.primary} />
+                  <Text style={s.cardMembrosTexto}>{lista.totalMembros}</Text>
+                </View>
+              )}
+            </View>
           </View>
 
           <TouchableOpacity
@@ -219,9 +233,13 @@ function CardPasta({
           <TouchableOpacity
             style={s.cardExcluir}
             onPress={onExcluir}
-            accessibilityLabel="Excluir pasta"
+            accessibilityLabel={lista.papel === "Administrador" ? "Excluir pasta" : "Sair da pasta"}
           >
-            <Ionicons name="trash-outline" size={19} color={colors.textSecondary} />
+            <Ionicons
+              name={lista.papel === "Administrador" ? "trash-outline" : "exit-outline"}
+              size={19}
+              color={colors.textSecondary}
+            />
           </TouchableOpacity>
         </LinearGradient>
       </TouchableOpacity>
@@ -233,13 +251,12 @@ export default function Listas({
   usuario,
   listas,
   itens,
-  setListas,
+  onCriarLista,
+  onRenomearLista,
+  onEntrarComCodigo,
   onAbrirLista,
   onCompartilhar,
   onExcluirLista,
-  onAbrirPerfil,
-  onAbrirConfiguracoes,
-  onSair,
 }: ListasProps) {
   const { colors, degradeAtivo } = useTheme();
   const s = styles(colors);
@@ -254,7 +271,8 @@ export default function Listas({
     )
   );
 
-  const [menuAberto, setMenuAberto] = useState(false);
+  const [listaRenomeando, setListaRenomeando] = useState<Lista | null>(null);
+  const [modalCodigoAberto, setModalCodigoAberto] = useState(false);
   const [nomeNovaLista, setNomeNovaLista] = useState("");
   const [iconeSelecionado, setIconeSelecionado] =
     useState<IconeCategoria>(ICONE_PADRAO);
@@ -274,27 +292,28 @@ export default function Listas({
     const nomeComMaiuscula =
       nomeFormatado.charAt(0).toUpperCase() + nomeFormatado.slice(1);
 
-    const novaLista: Lista = {
-      id: Date.now().toString(),
-      nome: nomeComMaiuscula,
-      icone: iconeSelecionado,
-    };
-
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setListas((atual) => [...atual, novaLista]);
+    onCriarLista(nomeComMaiuscula, iconeSelecionado);
     setNomeNovaLista("");
     setIconeSelecionado(ICONE_PADRAO);
     Keyboard.dismiss();
   };
 
+  // O administrador exclui a pasta para todos; um participante só sai dela.
   const confirmarExclusao = (lista: Lista) => {
+    const ehAdministrador = lista.papel === "Administrador";
+
     Alert.alert(
-      "Excluir pasta",
-      `Tem certeza que deseja excluir "${lista.nome}"? Todos os itens dela também serão apagados.`,
+      ehAdministrador ? "Excluir pasta" : "Sair da pasta",
+      ehAdministrador
+        ? `Tem certeza que deseja excluir "${lista.nome}"? Todos os itens dela também serão apagados${
+            lista.totalMembros > 1 ? " para todos os participantes" : ""
+          }.`
+        : `Você deixará de ver "${lista.nome}". Para voltar, vai precisar do código de novo.`,
       [
         { text: "Cancelar", style: "cancel" },
         {
-          text: "Excluir",
+          text: ehAdministrador ? "Excluir" : "Sair",
           style: "destructive",
           onPress: () => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -303,6 +322,20 @@ export default function Listas({
         },
       ]
     );
+  };
+
+  // Menu ao segurar a pasta: renomear ou excluir/sair.
+  // (No Android o Alert mostra no máximo 3 botões; compartilhar tem botão próprio no card.)
+  const abrirOpcoes = (lista: Lista) => {
+    Alert.alert(lista.nome, undefined, [
+      { text: "Renomear", onPress: () => setListaRenomeando(lista) },
+      {
+        text: lista.papel === "Administrador" ? "Excluir" : "Sair da pasta",
+        style: "destructive",
+        onPress: () => confirmarExclusao(lista),
+      },
+      { text: "Cancelar", style: "cancel" },
+    ]);
   };
 
   return (
@@ -318,19 +351,9 @@ export default function Listas({
 
         <SafeAreaView style={s.container}>
           <Animated.View entering={FadeInDown.duration(500)} style={s.header}>
-            <View style={s.cabecalhoEsquerda}>
-              <TouchableOpacity
-                style={s.menuBotao}
-                onPress={() => setMenuAberto(true)}
-                accessibilityLabel="Abrir menu"
-              >
-                <Ionicons name="menu" size={20} color={colors.text} />
-              </TouchableOpacity>
-
-              <View>
-                <Text style={s.ola}>Olá, {primeiroNome} 👋</Text>
-                <Text style={s.titulo}>Minhas pastas</Text>
-              </View>
+            <View>
+              <Text style={s.ola}>Olá, {primeiroNome} 👋</Text>
+              <Text style={s.titulo}>Minhas pastas</Text>
             </View>
           </Animated.View>
 
@@ -378,6 +401,15 @@ export default function Listas({
                 <Text style={s.botaoTexto}>Criar pasta</Text>
               </LinearGradient>
             </TouchableOpacity>
+
+            <TouchableOpacity
+              style={s.botaoCodigo}
+              onPress={() => setModalCodigoAberto(true)}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="key-outline" size={18} color={colors.primary} />
+              <Text style={s.botaoCodigoTexto}>Tenho um código</Text>
+            </TouchableOpacity>
           </Animated.View>
       {categoriasDisponiveis.length > 0 && (
   <View style={s.secaoCategorias}>
@@ -422,6 +454,7 @@ export default function Listas({
                   onAbrir={() => onAbrirLista(lista.id)}
                   onCompartilhar={() => onCompartilhar(lista.id)}
                   onExcluir={() => confirmarExclusao(lista)}
+                  onOpcoes={() => abrirOpcoes(lista)}
                 />
               );
             }}
@@ -430,19 +463,56 @@ export default function Listas({
                 <Ionicons name="folder-open-outline" size={48} color={colors.primary} />
                 <Text style={s.vazioTitulo}>Nenhuma pasta ainda</Text>
                 <Text style={s.vazioTexto}>
-                  Crie sua primeira pasta acima, ex: "Viagem" ou "Mercado".
+                  Crie sua primeira pasta acima, ex: "Viagem" ou "Mercado", ou entre
+                  numa pasta de outra pessoa com "Tenho um código".
                 </Text>
               </Animated.View>
             }
           />
 
-          <SideMenu
-            visivel={menuAberto}
-            usuario={usuario}
-            aoFechar={() => setMenuAberto(false)}
-            onAbrirPerfil={onAbrirPerfil}
-            onAbrirConfiguracoes={onAbrirConfiguracoes}
-            onSair={onSair}
+          <ModalFormulario
+            visivel={listaRenomeando !== null}
+            titulo="Renomear pasta"
+            campos={[
+              {
+                chave: "nome",
+                rotulo: "Novo nome",
+                valorInicial: listaRenomeando?.nome,
+                tamanhoMaximo: 40,
+              },
+            ]}
+            rotuloConfirmar="Salvar"
+            onConfirmar={({ nome }) => {
+              if (!nome.trim()) throw new Error("O nome não pode ficar vazio.");
+              if (listaRenomeando) onRenomearLista(listaRenomeando.id, nome.trim());
+              setListaRenomeando(null);
+            }}
+            onFechar={() => setListaRenomeando(null)}
+          />
+
+          <ModalFormulario
+            visivel={modalCodigoAberto}
+            titulo="Entrar numa pasta"
+            descricao="Digite o código de 6 caracteres que a outra pessoa compartilhou com você."
+            campos={[
+              {
+                chave: "codigo",
+                rotulo: "Código",
+                placeholder: "EX: AB12CD",
+                maiusculas: true,
+                tamanhoMaximo: 6,
+              },
+            ]}
+            rotuloConfirmar="Entrar"
+            onConfirmar={async ({ codigo }) => {
+              if (codigo.trim().length !== 6) {
+                throw new Error("O código tem 6 caracteres.");
+              }
+              await onEntrarComCodigo(codigo.trim());
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              setModalCodigoAberto(false);
+            }}
+            onFechar={() => setModalCodigoAberto(false)}
           />
         </SafeAreaView>
       </View>
@@ -459,17 +529,6 @@ function styles(colors: ThemeColors) {
       alignItems: "center",
       paddingTop: 20,
       paddingBottom: 20,
-    },
-    cabecalhoEsquerda: { flexDirection: "row", alignItems: "center", gap: 12 },
-    menuBotao: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
-      justifyContent: "center",
-      alignItems: "center",
     },
     ola: { fontSize: 14, color: colors.textSecondary },
     titulo: { marginTop: 3, fontSize: 28, fontWeight: "800", color: colors.text, letterSpacing: -0.5 },
@@ -529,6 +588,18 @@ function styles(colors: ThemeColors) {
       elevation: 5,
     },
     botaoTexto: { color: colors.onPrimary, fontSize: 15, fontWeight: "700" },
+    botaoCodigo: {
+      height: 48,
+      borderRadius: 16,
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 6,
+      marginTop: 10,
+      borderWidth: 1,
+      borderColor: colors.primary,
+    },
+    botaoCodigoTexto: { color: colors.primary, fontSize: 15, fontWeight: "700" },
 
     lista: { paddingBottom: 30 },
     card: {
@@ -550,7 +621,18 @@ function styles(colors: ThemeColors) {
     },
     cardTextos: { flex: 1 },
     cardNome: { fontSize: 16, fontWeight: "700", color: colors.text },
-    cardSubtexto: { fontSize: 12.5, color: colors.textSecondary, marginTop: 2 },
+    cardSubtexto: { fontSize: 12.5, color: colors.textSecondary },
+    cardSubLinha: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
+    cardMembros: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 3,
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+      borderRadius: 10,
+      backgroundColor: colors.primary + "1A",
+    },
+    cardMembrosTexto: { fontSize: 11.5, fontWeight: "700", color: colors.primary },
     cardExcluir: { padding: 8 },
     secaoCategorias: { marginBottom: 22 },
     // Folga em volta dos chips para o "pop" de 10% não ser cortado pela rolagem

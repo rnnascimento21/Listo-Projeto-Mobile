@@ -9,7 +9,7 @@ import {
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { darkColors, lightColors, type ThemeColors } from "./colors";
+import { darkColors, lightColors, type ThemeColors } from "../constants/colors";
 
 export type TemaNome = "claro" | "escuro";
 
@@ -31,7 +31,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
  * Provedor do tema claro/escuro do app.
  *
  * Guarda qual tema está ativo, expõe a paleta de cores correspondente
- * (veja src/theme/colors.ts) e lembra a escolha do usuário entre uma
+ * (veja src/constants/colors.ts) e lembra a escolha do usuário entre uma
  * abertura do app e outra, usando AsyncStorage (o "localStorage" do
  * React Native).
  *
@@ -91,7 +91,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 /**
  * Hook para ler o tema atual dentro de qualquer tela/componente.
- * Precisa estar dentro de um <ThemeProvider> (o App.tsx já garante isso).
+ * Precisa estar dentro de um <ThemeProvider> (o src/app/_layout.tsx já garante isso).
  */
 export function useTheme() {
   const contexto = useContext(ThemeContext);

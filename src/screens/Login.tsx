@@ -12,9 +12,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { useTheme } from "../theme/ThemeContext";
-import type { ThemeColors } from "../theme/colors";
-import type { Usuario } from "../types";
+import { useTheme } from "../context/ThemeContext";
+import type { ThemeColors } from "../constants/colors";
+import type { Sessao } from "../types";
 import { API_URL } from "../services/api";
 import { ThemeToggleButton } from "../components/ThemeToggleButton";
 import { LogoListo, LogoDeFundo } from "../components/LogoListo";
@@ -22,9 +22,9 @@ import { LogoListo, LogoDeFundo } from "../components/LogoListo";
 interface LoginProps {
   // Chamado quando o usuário clica em "Criar conta" (vai para a tela de cadastro).
   onCadastro: () => void;
-  // Chamado quando o login dá certo, já com os dados do usuário que o
-  // backend devolveu (o App.tsx guarda isso e troca para a tela principal).
-  onLoginSuccess: (usuario: Usuario) => void;
+  // Chamado quando o login dá certo, já com os dados do usuário e o token que o
+  // backend devolveu (o SessaoContext guarda isso e o expo-router leva para as listas).
+  onLoginSuccess: (sessao: Sessao) => void;
 }
 
 /**
@@ -73,9 +73,9 @@ export default function Login({ onCadastro, onLoginSuccess }: LoginProps) {
         return;
       }
 
-      // dados.usuario = { id, nome, email }, conforme devolvido por
+      // dados.usuario = { id, nome, email } e dados.token, conforme devolvidos por
       // POST /auth/login em backend/server.js.
-      onLoginSuccess(dados.usuario);
+      onLoginSuccess({ usuario: dados.usuario, token: dados.token });
     } catch (error) {
       // Erro de rede: servidor fora do ar, URL errada, sem conexão, etc.
       Alert.alert("Erro", "Não foi possível conectar ao servidor.");

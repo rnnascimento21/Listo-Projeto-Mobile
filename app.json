@@ -2,6 +2,7 @@
   "expo": {
     "name": "Listô",
     "slug": "listo",
+    "scheme": "listo",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -20,7 +21,9 @@
       "favicon": "./assets/listo-icone-arredondado-1024.png"
     },
     "plugins": [
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-asset",
+      "expo-router"
     ]
   }
 }

@@ -2,8 +2,8 @@ import { StyleSheet, TouchableOpacity } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
-import { useTheme } from "../theme/ThemeContext";
-import type { ThemeColors } from "../theme/colors";
+import { useTheme } from "../context/ThemeContext";
+import type { ThemeColors } from "../constants/colors";
 
 /**
  * Botão flutuante (ícone de lua/sol) que alterna entre tema claro e escuro.

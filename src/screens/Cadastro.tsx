@@ -12,15 +12,15 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { useTheme } from "../theme/ThemeContext";
-import type { ThemeColors } from "../theme/colors";
+import { useTheme } from "../context/ThemeContext";
+import type { ThemeColors } from "../constants/colors";
 import { API_URL } from "../services/api";
 import { ThemeToggleButton } from "../components/ThemeToggleButton";
 import { LogoListo, LogoDeFundo } from "../components/LogoListo";
 
 interface CadastroProps {
   // Chamado quando a conta é criada com sucesso ou o usuário clica em
-  // "Fazer login" (o App.tsx volta para a tela de login).
+  // "Fazer login" (a rota volta para a tela de login).
   onLogin: () => void;
 }
 

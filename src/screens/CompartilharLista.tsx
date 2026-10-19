@@ -1,6 +1,6 @@
-import React from "react";
+import { useState } from "react";
 import {
-  Alert,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -9,10 +9,12 @@ import {
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
+import * as Haptics from "expo-haptics";
 
 import { Lista } from "../types";
 import { BotaoVoltar } from "../components/BotaoVoltar";
-import { useTheme } from "../theme/ThemeContext";
+import { useTheme } from "../context/ThemeContext";
 
 type Props = {
   lista: Lista;
@@ -20,20 +22,37 @@ type Props = {
   onGerenciarParticipantes: () => void;
 };
 
+/**
+ * Tela de compartilhamento: mostra o código único da pasta (gerado pelo
+ * backend). Quem recebe o código entra na pasta pelo botão "Tenho um
+ * código" da tela Minhas pastas.
+ */
 export default function CompartilharLista({
   lista,
   onVoltar,
   onGerenciarParticipantes,
 }: Props) {
   const { colors } = useTheme();
+  const [copiado, setCopiado] = useState(false);
 
-  const codigo = lista.codigoCompartilhamento ?? "LISTA123";
+  // Pasta recém-criada: o código chega do servidor na próxima sincronização.
+  const codigo = lista.codigoCompartilhamento;
 
-  function copiarCodigo() {
-    Alert.alert(
-      "Código de compartilhamento",
-      `Código: ${codigo}\n\nNa versão inicial, o código é apenas demonstrativo.`
-    );
+  async function copiarCodigo() {
+    if (!codigo) return;
+
+    await Clipboard.setStringAsync(codigo);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setCopiado(true);
+    setTimeout(() => setCopiado(false), 2000);
+  }
+
+  function enviarCodigo() {
+    if (!codigo) return;
+
+    Share.share({
+      message: `Entre na minha pasta "${lista.nome}" no Listô! Abra o app, toque em "Tenho um código" e digite: ${codigo}`,
+    });
   }
 
   return (
@@ -66,13 +85,14 @@ export default function CompartilharLista({
             { color: colors.textSecondary },
           ]}
         >
-          Compartilhe esta lista com outras pessoas usando o código abaixo.
+          Envie o código abaixo. A outra pessoa toca em "Tenho um código" na
+          tela de pastas e passa a ver e editar esta lista com você.
         </Text>
 
         <View
           style={[
             styles.codigoContainer,
-            { backgroundColor: colors.background },
+            { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
           <Text
@@ -85,7 +105,7 @@ export default function CompartilharLista({
           </Text>
 
           <Text style={[styles.codigo, { color: colors.primary }]}>
-            {codigo}
+            {codigo ?? "······"}
           </Text>
         </View>
 
@@ -93,12 +113,14 @@ export default function CompartilharLista({
           style={[
             styles.botao,
             { backgroundColor: colors.primary },
+            !codigo && { opacity: 0.5 },
           ]}
-          onPress={copiarCodigo}
+          onPress={enviarCodigo}
+          disabled={!codigo}
         >
-          <Ionicons name="copy-outline" size={18} color="#FFFFFF" />
+          <Ionicons name="paper-plane-outline" size={18} color="#FFFFFF" />
           <Text style={styles.botaoTexto}>
-            Copiar código
+            Enviar código
           </Text>
         </TouchableOpacity>
 
@@ -106,17 +128,41 @@ export default function CompartilharLista({
           style={[
             styles.botaoSecundario,
             { borderColor: colors.primary },
+            !codigo && { opacity: 0.5 },
           ]}
-          onPress={onGerenciarParticipantes}
+          onPress={copiarCodigo}
+          disabled={!codigo}
         >
-          <Ionicons name="people-outline" size={18} color={colors.primary} />
+          <Ionicons
+            name={copiado ? "checkmark" : "copy-outline"}
+            size={18}
+            color={colors.primary}
+          />
           <Text
             style={[
               styles.botaoSecundarioTexto,
               { color: colors.primary },
             ]}
           >
-            Gerenciar participantes
+            {copiado ? "Copiado!" : "Copiar código"}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.botaoSecundario,
+            { borderColor: colors.border },
+          ]}
+          onPress={onGerenciarParticipantes}
+        >
+          <Ionicons name="people-outline" size={18} color={colors.text} />
+          <Text
+            style={[
+              styles.botaoSecundarioTexto,
+              { color: colors.text },
+            ]}
+          >
+            Participantes ({lista.totalMembros})
           </Text>
         </TouchableOpacity>
       </View>
@@ -146,7 +192,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     paddingHorizontal: 24,
-    paddingTop: 40,
+    paddingTop: 30,
   },
 
   nomeLista: {
@@ -159,12 +205,13 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 15,
     marginTop: 12,
-    marginBottom: 30,
+    marginBottom: 26,
   },
 
   codigoContainer: {
     width: "100%",
     borderRadius: 16,
+    borderWidth: 1,
     padding: 24,
     alignItems: "center",
   },
@@ -175,10 +222,10 @@ const styles = StyleSheet.create({
   },
 
   codigo: {
-    fontSize: 32,
+    fontSize: 36,
     fontWeight: "800",
     marginTop: 10,
-    letterSpacing: 2,
+    letterSpacing: 6,
   },
 
   botao: {

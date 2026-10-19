@@ -1,6 +1,6 @@
 import { Image, StyleSheet, View, useWindowDimensions } from "react-native";
 
-import { useTheme } from "../theme/ThemeContext";
+import { useTheme } from "../context/ThemeContext";
 
 const LOGO_ROXA = require("../../assets/listo-logo-roxo-512.png");
 const LOGO_BRANCA = require("../../assets/listo-logo-branco-512.png");
