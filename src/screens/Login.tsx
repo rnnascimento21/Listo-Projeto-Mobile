@@ -75,7 +75,13 @@ export default function Login({ onCadastro, onLoginSuccess }: LoginProps) {
 
       // dados.usuario = { id, nome, email } e dados.token, conforme devolvidos por
       // POST /auth/login em backend/server.js.
-      onLoginSuccess({ usuario: dados.usuario, token: dados.token });
+      Alert.alert("Sucesso", "Login realizado com sucesso!", [
+        {
+          text: "OK",
+          onPress: () =>
+            onLoginSuccess({ usuario: dados.usuario, token: dados.token }),
+        },
+      ]);
     } catch (error) {
       // Erro de rede: servidor fora do ar, URL errada, sem conexão, etc.
       Alert.alert("Erro", "Não foi possível conectar ao servidor.");
