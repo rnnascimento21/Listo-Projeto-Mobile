@@ -1,7 +1,7 @@
 import { Redirect, router } from "expo-router";
 
-import CompartilharLista from "../../../../screens/CompartilharLista";
-import { useListaDaRota } from "../../../../hooks/useListaDaRota";
+import CompartilharLista from "../../../screens/CompartilharLista";
+import { useListaDaRota } from "../../../hooks/useListaDaRota";
 
 export default function CompartilharListaRoute() {
   const { lista, perdida } = useListaDaRota();

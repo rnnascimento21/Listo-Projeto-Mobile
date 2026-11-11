@@ -1,8 +1,8 @@
 import { Redirect, router } from "expo-router";
 
-import Participantes from "../../../../screens/Participantes";
-import { useSessao } from "../../../../context/SessaoContext";
-import { useListaDaRota } from "../../../../hooks/useListaDaRota";
+import Participantes from "../../../screens/Participantes";
+import { useSessao } from "../../../context/SessaoContext";
+import { useListaDaRota } from "../../../hooks/useListaDaRota";
 
 export default function ParticipantesRoute() {
   const { usuario } = useSessao();

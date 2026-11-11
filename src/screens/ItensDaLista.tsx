@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   FlatList,
+  KeyboardAvoidingView,
   Text,
   TextInput,
   TouchableOpacity,
@@ -158,6 +159,8 @@ export default function ItensDaLista({
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* Encolhe a tela quando o teclado abre, para os campos não ficarem atrás dele */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       {/* CABEÇALHO */}
       <View style={styles.header}>
         <TouchableOpacity
@@ -236,6 +239,11 @@ export default function ItensDaLista({
       )}
 
       {aba === "lista" && (
+      <FlatList
+        // Resumo, formulário, busca e filtro rolam junto com os itens. Fixos no
+        // topo, o teclado (que no Android edge-to-edge fica por cima da tela)
+        // cobria a data e o botão "Adicionar item" sem dar para rolar até eles.
+        ListHeaderComponent={
       <>
       {/* RESUMO FINANCEIRO */}
       <View style={styles.resumoFinanceiro}>
@@ -318,9 +326,9 @@ export default function ItensDaLista({
       {/* BUSCA E FILTRO */}
       <SearchBar texto={busca} onChangeTexto={setBusca} />
       <ItemFilter filtroAtual={filtro} onSelecionarFiltro={setFiltro} />
-
-      {/* LISTA */}
-      <FlatList
+      </>
+        }
+        keyboardShouldPersistTaps="handled"
         data={itensFiltrados}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
@@ -363,10 +371,9 @@ export default function ItensDaLista({
             <Text style={styles.dica}>
               Toque no nome para editar · arraste o item para os lados
             </Text>
-          ) : null
+          ) : undefined
         }
       />
-      </>
       )}
 
       {/* EDIÇÃO DE ITEM */}
@@ -419,6 +426,7 @@ export default function ItensDaLista({
           setSeletorVisivel(false)
         }
       />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

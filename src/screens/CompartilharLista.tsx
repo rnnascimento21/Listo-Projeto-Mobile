@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  Alert,
   Share,
   StyleSheet,
   Text,
@@ -8,6 +9,7 @@ import {
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
@@ -39,12 +41,33 @@ export default function CompartilharLista({
   const codigo = lista.codigoCompartilhamento;
 
   async function copiarCodigo() {
-    if (!codigo) return;
+    if (!codigo) {
+      Alert.alert(
+        "Código ainda não disponível",
+        "O código chega do servidor em alguns segundos. Confira se o backend (npm run server) está rodando."
+      );
+      return;
+    }
 
-    await Clipboard.setStringAsync(codigo);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setCopiado(true);
-    setTimeout(() => setCopiado(false), 2000);
+    try {
+      // Limite de 3 s: se a área de transferência travar, cai no alerta de erro
+      // em vez de o botão ficar sem resposta.
+      await Promise.race([
+        Clipboard.setStringAsync(codigo),
+        new Promise((_, rejeitar) =>
+          setTimeout(() => rejeitar(new Error("tempo esgotado")), 3000)
+        ),
+      ]);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setCopiado(true);
+      // O aviso "Código copiado!" é desenhado na própria tela: o Alert nativo
+      // sumia junto com a confirmação de cópia que o Android 13+ mostra.
+      setTimeout(() => setCopiado(false), 2000);
+    } catch (erro) {
+      // Se a área de transferência falhar, ao menos mostra o código para anotar.
+      console.error("Erro ao copiar código:", erro);
+      Alert.alert("Não foi possível copiar", `Anote o código: ${codigo}`);
+    }
   }
 
   function enviarCodigo() {
@@ -104,7 +127,7 @@ export default function CompartilharLista({
             CÓDIGO DE COMPARTILHAMENTO
           </Text>
 
-          <Text style={[styles.codigo, { color: colors.primary }]}>
+          <Text style={[styles.codigo, { color: colors.primary }]} selectable>
             {codigo ?? "······"}
           </Text>
         </View>
@@ -131,7 +154,6 @@ export default function CompartilharLista({
             !codigo && { opacity: 0.5 },
           ]}
           onPress={copiarCodigo}
-          disabled={!codigo}
         >
           <Ionicons
             name={copiado ? "checkmark" : "copy-outline"}
@@ -166,6 +188,17 @@ export default function CompartilharLista({
           </Text>
         </TouchableOpacity>
       </View>
+
+      {copiado && (
+        <Animated.View
+          entering={FadeInDown.duration(200)}
+          exiting={FadeOut.duration(200)}
+          style={[styles.aviso, { backgroundColor: colors.success }]}
+        >
+          <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
+          <Text style={styles.avisoTexto}>Código {codigo} copiado!</Text>
+        </Animated.View>
+      )}
     </SafeAreaView>
   );
 }
@@ -173,6 +206,29 @@ export default function CompartilharLista({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+
+  aviso: {
+    position: "absolute",
+    bottom: 40,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 24,
+    elevation: 6,
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+  },
+
+  avisoTexto: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "700",
   },
 
   header: {

@@ -178,71 +178,74 @@ function CardPasta({
       // Entrada curta, com cascata limitada para não demorar em listas grandes
       entering={FadeInDown.delay(Math.min(index, 6) * 50).duration(260)}
       exiting={FadeOut.duration(150)}
-      style={estiloAnimado}
     >
-      <TouchableOpacity
-        activeOpacity={0.9}
-        onPressIn={() => (escala.value = withSpring(0.97, MOLA_FIRME))}
-        onPressOut={() => (escala.value = withSpring(1, MOLA_FIRME))}
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          onAbrir();
-        }}
-        onLongPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-          onOpcoes();
-        }}
-      >
-        <LinearGradient
-          colors={[colors.surface, colors.surfaceElevated ?? colors.surface]}
-          style={s.card}
+      {/* A escala do toque fica numa view separada: na mesma view da animação
+          de entrada, o Reanimated avisa que o transform pode ser sobrescrito */}
+      <Animated.View style={estiloAnimado}>
+        <TouchableOpacity
+          activeOpacity={0.9}
+          onPressIn={() => (escala.value = withSpring(0.97, MOLA_FIRME))}
+          onPressOut={() => (escala.value = withSpring(1, MOLA_FIRME))}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            onAbrir();
+          }}
+          onLongPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+            onOpcoes();
+          }}
         >
           <LinearGradient
-            colors={[colors.primary, colors.primaryLight ?? colors.primary]}
-            style={s.cardIcone}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
+            colors={[colors.surface, colors.surfaceElevated ?? colors.surface]}
+            style={s.card}
           >
-            <Ionicons name={lista.icone} size={22} color={colors.onPrimary} />
-          </LinearGradient>
+            <LinearGradient
+              colors={[colors.primary, colors.primaryLight ?? colors.primary]}
+              style={s.cardIcone}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+            >
+              <Ionicons name={lista.icone} size={22} color={colors.onPrimary} />
+            </LinearGradient>
 
-          <View style={s.cardTextos}>
-            <Text style={s.cardNome}>{lista.nome}</Text>
-            <View style={s.cardSubLinha}>
-              <Text style={s.cardSubtexto}>
-                {totalItens} {totalItens === 1 ? "item" : "itens"}
-              </Text>
-              {/* Pasta compartilhada: mostra quantas pessoas participam */}
-              {lista.totalMembros > 1 && (
-                <View style={s.cardMembros}>
-                  <Ionicons name="people" size={12} color={colors.primary} />
-                  <Text style={s.cardMembrosTexto}>{lista.totalMembros}</Text>
-                </View>
-              )}
+            <View style={s.cardTextos}>
+              <Text style={s.cardNome}>{lista.nome}</Text>
+              <View style={s.cardSubLinha}>
+                <Text style={s.cardSubtexto}>
+                  {totalItens} {totalItens === 1 ? "item" : "itens"}
+                </Text>
+                {/* Pasta compartilhada: mostra quantas pessoas participam */}
+                {lista.totalMembros > 1 && (
+                  <View style={s.cardMembros}>
+                    <Ionicons name="people" size={12} color={colors.primary} />
+                    <Text style={s.cardMembrosTexto}>{lista.totalMembros}</Text>
+                  </View>
+                )}
+              </View>
             </View>
-          </View>
 
-          <TouchableOpacity
-            style={s.cardCompartilhar}
-            onPress={onCompartilhar}
-            accessibilityLabel="Compartilhar pasta"
-          >
-            <Ionicons name="share-social-outline" size={19} color={colors.primary} />
-          </TouchableOpacity>
+            <TouchableOpacity
+              style={s.cardCompartilhar}
+              onPress={onCompartilhar}
+              accessibilityLabel="Compartilhar pasta"
+            >
+              <Ionicons name="share-social-outline" size={19} color={colors.primary} />
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={s.cardExcluir}
-            onPress={onExcluir}
-            accessibilityLabel={lista.papel === "Administrador" ? "Excluir pasta" : "Sair da pasta"}
-          >
-            <Ionicons
-              name={lista.papel === "Administrador" ? "trash-outline" : "exit-outline"}
-              size={19}
-              color={colors.textSecondary}
-            />
-          </TouchableOpacity>
-        </LinearGradient>
-      </TouchableOpacity>
+            <TouchableOpacity
+              style={s.cardExcluir}
+              onPress={onExcluir}
+              accessibilityLabel={lista.papel === "Administrador" ? "Excluir pasta" : "Sair da pasta"}
+            >
+              <Ionicons
+                name={lista.papel === "Administrador" ? "trash-outline" : "exit-outline"}
+                size={19}
+                color={colors.textSecondary}
+              />
+            </TouchableOpacity>
+          </LinearGradient>
+        </TouchableOpacity>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -357,83 +360,88 @@ export default function Listas({
             </View>
           </Animated.View>
 
-          <Animated.View entering={FadeInUp.delay(150).duration(500)} style={s.form}>
-            <Text style={s.campoLabel}>Nova pasta</Text>
-            <View style={s.inputWrapper}>
-              <TextInput
-                style={s.inputComIcone}
-                placeholder="Ex: Viagem"
-                placeholderTextColor={colors.textSecondary}
-                selectionColor={colors.primary}
-                value={nomeNovaLista}
-                onChangeText={setNomeNovaLista}
-                returnKeyType="done"
-                onSubmitEditing={adicionarLista}
-              />
-            </View>
-
-            <View style={s.iconeGrade}>
-              {CATEGORIAS.map((categoria) => (
-                <IconeBotao
-                  key={categoria.icone}
-                  icone={categoria.icone}
-                  nome={categoria.nome}
-                  ativo={iconeSelecionado === categoria.icone}
-                  tamanho={tamanhoIcone}
-                  onPress={() => setIconeSelecionado(categoria.icone)}
-                  colors={colors}
-                />
-              ))}
-            </View>
-
-            <TouchableOpacity
-              onPress={adicionarLista}
-              activeOpacity={0.85}
-              onPressIn={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
-            >
-              <LinearGradient
-                colors={[colors.primary, colors.primaryLight ?? colors.primary]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={s.botao}
-              >
-                <Ionicons name="add" size={20} color={colors.onPrimary} />
-                <Text style={s.botaoTexto}>Criar pasta</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={s.botaoCodigo}
-              onPress={() => setModalCodigoAberto(true)}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="key-outline" size={18} color={colors.primary} />
-              <Text style={s.botaoCodigoTexto}>Tenho um código</Text>
-            </TouchableOpacity>
-          </Animated.View>
-      {categoriasDisponiveis.length > 0 && (
-  <View style={s.secaoCategorias}>
-    <Text style={s.campoLabel}>Categorias</Text>
-    <FlatList
-      // null = "Todas"; os demais são os ícones das categorias em uso
-      data={[null, ...categoriasDisponiveis]}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      keyExtractor={(item) => item ?? "todas"}
-      contentContainerStyle={s.chipLista}
-      renderItem={({ item }) => (
-        <CategoriaChip
-          rotulo={item ? nomeDaCategoria(item) : "Todas"}
-          icone={item ?? "apps-outline"}
-          ativo={categoriaSelecionada === item}
-          onPress={() => setCategoriaSelecionada(item)}
-          colors={colors}
-        />
-      )}
-    />
-  </View>
-)}
           <Animated.FlatList
+            // Formulário e categorias rolam junto com as pastas; fixos no topo,
+            // eles ocupavam a tela toda e escondiam as pastas criadas
+            ListHeaderComponent={
+              <>
+                <Animated.View entering={FadeInUp.delay(150).duration(500)} style={s.form}>
+                  <Text style={s.campoLabel}>Nova pasta</Text>
+                  <View style={s.inputWrapper}>
+                    <TextInput
+                      style={s.inputComIcone}
+                      placeholder="Ex: Viagem"
+                      placeholderTextColor={colors.textSecondary}
+                      selectionColor={colors.primary}
+                      value={nomeNovaLista}
+                      onChangeText={setNomeNovaLista}
+                      returnKeyType="done"
+                      onSubmitEditing={adicionarLista}
+                    />
+                  </View>
+                  <View style={s.iconeGrade}>
+                    {CATEGORIAS.map((categoria) => (
+                      <IconeBotao
+                        key={categoria.icone}
+                        icone={categoria.icone}
+                        nome={categoria.nome}
+                        ativo={iconeSelecionado === categoria.icone}
+                        tamanho={tamanhoIcone}
+                        onPress={() => setIconeSelecionado(categoria.icone)}
+                        colors={colors}
+                      />
+                    ))}
+                  </View>
+                  <TouchableOpacity
+                    onPress={adicionarLista}
+                    activeOpacity={0.85}
+                    onPressIn={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+                  >
+                    <LinearGradient
+                      colors={[colors.primary, colors.primaryLight ?? colors.primary]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={s.botao}
+                    >
+                      <Ionicons name="add" size={20} color={colors.onPrimary} />
+                      <Text style={s.botaoTexto}>Criar pasta</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={s.botaoCodigo}
+                    onPress={() => setModalCodigoAberto(true)}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="key-outline" size={18} color={colors.primary} />
+                    <Text style={s.botaoCodigoTexto}>Tenho um código</Text>
+                  </TouchableOpacity>
+                </Animated.View>
+                {categoriasDisponiveis.length > 0 && (
+                  <View style={s.secaoCategorias}>
+                    <Text style={s.campoLabel}>Categorias</Text>
+                    <FlatList
+                      // null = "Todas"; os demais são os ícones das categorias em uso
+                      data={[null, ...categoriasDisponiveis]}
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      keyboardShouldPersistTaps="handled"
+                      keyExtractor={(item) => item ?? "todas"}
+                      contentContainerStyle={s.chipLista}
+                      renderItem={({ item }) => (
+                        <CategoriaChip
+                          rotulo={item ? nomeDaCategoria(item) : "Todas"}
+                          icone={item ?? "apps-outline"}
+                          ativo={categoriaSelecionada === item}
+                          onPress={() => setCategoriaSelecionada(item)}
+                          colors={colors}
+                        />
+                      )}
+                    />
+                  </View>
+                )}
+              </>
+            }
+            keyboardShouldPersistTaps="handled"
             data={listasFiltradas}
             keyExtractor={(lista) => lista.id}
             // Quando pastas entram/saem (criar, excluir ou trocar de categoria),

@@ -7,9 +7,11 @@ import { useTheme } from "../../context/ThemeContext";
 // Área logada do app, com a barra de abas (Pastas, Perfil e Configurações).
 // Sem usuário logado, volta para o login.
 export default function TabsLayout() {
-  const { usuario } = useSessao();
+  const { usuario, restaurando } = useSessao();
   const { colors } = useTheme();
 
+  // Espera ler o login salvo antes de decidir, senão pula para o login por um instante.
+  if (restaurando) return null;
   if (!usuario) {
     return <Redirect href="/login" />;
   }
@@ -31,7 +33,7 @@ export default function TabsLayout() {
         options={{
           title: "Pastas",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="folder-outline" size={size} color={color} />
+            <Ionicons name="folder-outline" size={size} color={color as string} />
           ),
         }}
       />
@@ -40,7 +42,7 @@ export default function TabsLayout() {
         options={{
           title: "Perfil",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-outline" size={size} color={color} />
+            <Ionicons name="person-outline" size={size} color={color as string} />
           ),
         }}
       />
@@ -49,14 +51,9 @@ export default function TabsLayout() {
         options={{
           title: "Configurações",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="settings-outline" size={size} color={color} />
+            <Ionicons name="settings-outline" size={size} color={color as string} />
           ),
         }}
-      />
-      {/* Telas de dentro de uma pasta: não viram aba e escondem a barra */}
-      <Tabs.Screen
-        name="lista"
-        options={{ href: null, tabBarStyle: { display: "none" } }}
       />
     </Tabs>
   );
